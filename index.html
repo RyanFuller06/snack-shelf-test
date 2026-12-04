@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>The Snack Shelf Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a store aisle — one steel shelving unit (3 shelves × 8 facing slots), results panel below reads like a lab report. */
+:root{
+  --aisle:#e6ecee; --panel:#f8fafa; --ink:#172126; --muted:#56666d; --line:#c9d3d7;
+  --shelf-back:#d3dcdf; --steel:#33434b; --steel-hi:#5a6c74;
+  --tag-bg:#fff7cf; --tag-ink:#1d1a0c; --tag-cut:#a73d33; --tag-gain:#236b3c;
+  --accent:#0d7484; --accent-soft:#d3eef1;
+  --good:#2b7d47; --good-soft:#dcf0e2; --mid:#9a6512; --mid-soft:#f6ead2; --bad:#a73d33; --bad-soft:#f6dfdc;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --aisle:#101619; --panel:#182126; --ink:#e3eaed; --muted:#93a4ab; --line:#2d3a40;
+  --shelf-back:#1d272c; --steel:#5b6e77; --steel-hi:#7c9099;
+  --tag-bg:#efe6b8; --tag-ink:#1d1a0c;
+  --accent:#43c3d2; --accent-soft:#12363c;
+  --good:#5fc47f; --good-soft:#163222; --mid:#e2aa4c; --mid-soft:#352a14; --bad:#ec7b70; --bad-soft:#3a1d1a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --aisle:#101619; --panel:#182126; --ink:#e3eaed; --muted:#93a4ab; --line:#2d3a40;
+  --shelf-back:#1d272c; --steel:#5b6e77; --steel-hi:#7c9099;
+  --tag-bg:#efe6b8; --tag-ink:#1d1a0c;
+  --accent:#43c3d2; --accent-soft:#12363c;
+  --good:#5fc47f; --good-soft:#163222; --mid:#e2aa4c; --mid-soft:#352a14; --bad:#ec7b70; --bad-soft:#3a1d1a;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--aisle);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(2.4rem,6vw,3.6rem);text-transform:uppercase}
+h3{font-size:1.25rem}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:10px}
+.vars{display:flex;flex-wrap:wrap;gap:8px}
+.vars span{font:600 .8rem var(--f-body);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px}
+
+/* Shelving unit */
+.unit{background:var(--shelf-back);border:6px solid var(--steel);border-radius:4px;padding:14px 10px 0;display:flex;flex-direction:column}
+.shelf-row{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.shelf-label{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+.shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 4px;align-items:end;margin-bottom:3px}
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 4px;align-items:start;margin:0 -10px 14px;padding:5px 10px 6px;background:linear-gradient(var(--steel-hi),var(--steel))}
+.shelf-row:last-child .rail{margin-bottom:0}
+.product{all:unset;cursor:pointer;display:flex;flex-direction:column;min-width:0;position:relative;border-radius:6px 6px 0 0;outline-offset:3px;transition:transform .15s ease}
+.product:hover{transform:translateY(-3px)}
+.product:focus-visible{outline:3px solid var(--accent)}
+.product.picked{transform:translateY(-6px)}
+.product.picked .facings{box-shadow:0 0 0 3px var(--accent),0 10px 18px rgba(0,0,0,.25)}
+.facings{display:flex;gap:3px;border-radius:6px 6px 2px 2px}
+.pkg{flex:1 1 0;min-width:0;aspect-ratio:3/4.4;max-width:100%;border-radius:9px 9px 3px 3px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.14),inset 3px 0 0 rgba(255,255,255,.18)}
+.pkg::before{content:"";position:absolute;inset:0 0 auto;height:9%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 3px,transparent 3px 6px)}
+.pkg .art{font-size:clamp(1rem,3.4vw,1.9rem);line-height:1}
+.pkg .bn{font-family:var(--f-display);font-weight:700;font-size:clamp(.5rem,1.4vw,.78rem);text-transform:uppercase;letter-spacing:.03em;text-align:center;line-height:1;padding:0 2px;overflow-wrap:anywhere}
+.pkg.generic{border-radius:3px;box-shadow:inset 0 0 0 2px #1a1a1a}
+.pkg.generic::before{display:none}
+.pkg.generic .bn{background:#1a1a1a;color:#f6f3e8;width:100%;padding:3px 2px;letter-spacing:.08em}
+.pkg .logo{width:82%;max-height:34%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.tag{background:var(--tag-bg);color:var(--tag-ink);border-radius:2px;padding:2px 5px;min-height:24px;min-width:0;display:flex;flex-direction:column;justify-content:center;box-shadow:0 1px 0 rgba(0,0,0,.25);cursor:pointer}
+.tag.picked{outline:2px solid var(--accent);outline-offset:1px}
+.tag .tn{font-size:.62rem;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
+.tag .tp{font-family:var(--f-mono);font-size:.8rem;font-variant-numeric:tabular-nums;line-height:1.1}
+@media (max-width:620px){.tag .tn{display:none}.pkg .bn{font-size:.42rem}.unit{padding-inline:6px}.rail{margin-inline:-6px;padding-inline:6px;gap:0 2px}.shelf{gap:0 2px}.facings{gap:1px}.tag{padding:2px}.tag .tp{font-size:.66rem}}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.btn{font:600 .95rem var(--f-body);border:2px solid var(--ink);background:transparent;color:var(--ink);padding:9px 16px;border-radius:999px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:hover{filter:brightness(1.08)}
+.tally{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Results */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px}
+.verdict{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start;justify-content:space-between}
+.verdict .vt{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 320px}
+.big{font-family:var(--f-display);font-weight:700;text-transform:uppercase;font-size:clamp(2rem,5vw,2.8rem);line-height:1}
+.meter{display:flex;gap:4px}
+.meter i{width:26px;height:10px;border-radius:2px;background:var(--line)}
+.score{flex:none;display:flex;flex-direction:column;gap:6px}
+.score .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.factor{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--aisle)}
+.factor .fh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.factor .fk{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.factor .fv{font-weight:700}
+.factor p{font-size:.88rem;color:var(--muted)}
+.factor p strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.pill{font:600 .72rem var(--f-body);padding:3px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.mid{background:var(--mid-soft);color:var(--mid)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.stat{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+
+.chart{display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.bar-row,.axis{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) 3.4rem;gap:10px;align-items:center}
+.bar-row{font-size:.82rem}
+.bar-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .track{height:14px;background:var(--aisle);border-radius:2px;position:relative;overflow:hidden}
+.bar-row .fill{position:absolute;inset:0 auto 0 0;background:var(--steel-hi);border-radius:2px}
+.bar-row.me .fill{background:var(--accent)}
+.bar-row.me .nm{font-weight:700;color:var(--accent)}
+.bar-row .pc{font-family:var(--f-mono);text-align:right}
+.axis{font-family:var(--f-mono);font-size:.68rem;color:var(--muted)}
+.axis .ticks{display:flex;justify-content:space-between}
+.baseline{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1px dashed var(--ink);opacity:.5}
+@media (max-width:520px){.bar-row,.axis{grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) 3rem}}
+
+.math{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:20px}
+.math p{max-width:72ch;font-size:.9rem}
+.step{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.step h4{margin:0;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
+.sn{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eq{font-family:var(--f-mono);font-size:.85rem;background:var(--aisle);border-left:3px solid var(--accent);padding:10px 14px;line-height:1.8;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tbl table{border-collapse:collapse;width:100%;min-width:640px;font-size:.84rem}
+.tbl th,.tbl td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--aisle)}
+.tbl tr.grp td{font-family:var(--f-display);font-weight:700;font-size:1rem;text-transform:uppercase;letter-spacing:.04em;background:var(--panel);color:var(--accent);padding-top:12px}
+.tbl tfoot td{border-bottom:0;font-weight:600;background:var(--aisle)}
+.tbl .n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .w{color:var(--muted);min-width:12rem}
+.tbl .vn{display:block;font-family:var(--f-mono);font-size:.78rem}
+.tbl .vd{display:block;color:var(--muted);font-size:.76rem}
+.tbl .se{color:var(--muted)}
+.note{font-size:.82rem;color:var(--muted);max-width:75ch}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tab{all:unset;cursor:pointer;padding:10px 16px;font:600 .95rem var(--f-body);color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mode{display:flex;flex-direction:column;gap:22px}
+
+/* Builder */
+.builder{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.builder{grid-template-columns:minmax(0,1fr)}}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.ctl{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.ctl .lab{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0}
+.ctl .hint{font-size:.76rem;color:var(--muted)}
+.field{font:inherit;padding:9px 12px;border:2px solid var(--line);border-radius:8px;background:var(--aisle);color:var(--ink);width:100%}
+.field:focus{outline:none;border-color:var(--accent)}
+.seg{display:flex;border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;position:relative;min-width:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;text-align:center;padding:8px 4px;cursor:pointer;font-weight:600;font-size:.88rem}
+.seg label+label span{border-left:1px solid var(--line)}
+.seg input:checked+span{background:var(--accent);color:var(--panel)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:-3px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches label{position:relative}
+.swatches input{position:absolute;opacity:0;width:1px;height:1px}
+.swatches span{display:block;width:30px;height:30px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.swatches input:checked+span{box-shadow:0 0 0 3px var(--accent)}
+.swatches input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+.why{gap:12px}
+.why ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:why}
+.why li{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:4px 10px;counter-increment:why}
+.why li::before{content:counter(why);grid-row:span 2;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 .8rem var(--f-mono);display:grid;place-items:center}
+.why .wh{font-weight:700}
+.why .wb{font-size:.88rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+.why .wb b{color:var(--ink);font-variant-numeric:tabular-nums}
+.why .term{font-family:var(--f-mono);font-size:.78rem;background:var(--aisle);border-radius:6px;padding:6px 10px;overflow-wrap:anywhere}
+.why .term em{font-style:normal;font-family:var(--f-body);font-size:.82rem;color:var(--muted);display:block;margin-top:2px}
+.why .up{color:var(--good)} .why .down{color:var(--bad)}
+.reason{display:block;font-family:var(--f-body);font-size:.8rem;color:var(--muted);margin:0 0 6px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stp{width:34px;height:34px;flex:none;border-radius:8px;border:2px solid var(--line);background:var(--aisle);color:var(--ink);font:700 1.1rem var(--f-body);cursor:pointer;line-height:1}
+.stp:hover:not(:disabled),.stp:focus-visible{border-color:var(--accent);outline:none}
+.stp:disabled{opacity:.4;cursor:not-allowed}
+.stepper input[type="range"]{flex:1;min-width:0;accent-color:var(--accent)}
+.fout{font-family:var(--f-display);font-weight:700;font-size:1.7rem;min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
+.hint.warn{color:var(--mid)}
+.seg span small{display:block;font-size:.64rem;font-weight:400;opacity:.85;font-family:var(--f-mono)}
+.budget{display:flex;flex-direction:column;gap:4px;min-width:200px}
+.bm{height:8px;border-radius:999px;background:var(--aisle);border:1px solid var(--line);overflow:hidden}
+.bm span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .2s ease}
+.best{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--good-soft);color:var(--ink);border-radius:10px;padding:12px 16px;font-size:.9rem}
+.best.at{background:var(--accent-soft)}
+.best b{color:var(--good)}
+.best.at b{color:var(--accent)}
+.best .btn{padding:6px 14px;font-size:.85rem}
+.stage{display:flex;flex-direction:column;gap:16px;min-width:0}
+.readout{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
+.readout .rl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:clamp(3rem,9vw,4.4rem);line-height:.95;color:var(--accent);font-variant-numeric:tabular-nums}
+.delta{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+.contrib{display:flex;flex-wrap:wrap;gap:6px}
+.contrib span{font-family:var(--f-mono);font-size:.74rem;padding:3px 9px;border-radius:999px;background:var(--aisle);border:1px solid var(--line)}
+.rr{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bunit{overflow-x:auto}
+.unit-inner{display:flex;flex-direction:column}
+.shelf-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.move{font:600 .72rem var(--f-body);border:1px solid var(--steel-hi);background:var(--panel);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+.move:hover,.move:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+.bunit .product{cursor:default}
+.bunit .product:hover{transform:none}
+.pkg.mine{box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),0 0 0 2px var(--accent)}
+.you{font-family:var(--f-mono);font-size:.58rem;background:var(--accent);color:var(--panel);padding:0 4px;border-radius:2px;align-self:flex-start}
+.cut{font-family:var(--f-mono);font-size:.58rem;color:var(--tag-cut)}
+.gain{font-family:var(--f-mono);font-size:.58rem;color:var(--tag-gain)}
+.trade{font-size:.84rem;color:var(--muted)}
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+.whatif table{min-width:0}
+.whatif td,.whatif th{text-align:center}
+.cellbtn{all:unset;cursor:pointer;display:block;padding:8px 4px;border-radius:6px;text-align:center;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.85rem}
+.cellbtn:hover,.cellbtn:focus-visible{background:var(--accent-soft)}
+.cellbtn.cur{background:var(--accent);color:var(--panel)}
+.cellbtn small{display:block;font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--good)}
+.cellbtn.cur small{color:var(--panel)}
+footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:75ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Point-of-purchase experiment · 12 snacks · 3 shelves</span>
+    <h1>The Snack Shelf Test</h1>
+    <p class="lede">Put your own snack on a shelf next to real competitors, then change its shelf, facings and branding to watch its odds of being chosen move. The math comes from a 2009 eye-tracking study of 384 shoppers.</p>
+    <div class="vars" aria-label="The three variables"><span>Shelf positioning</span><span>Facings</span><span>Branding</span></div>
+  </header>
+
+
+  <div class="mode" id="builder">
+    <div class="builder">
+      <form class="controls" id="bform" autocomplete="off">
+        <div class="ctl"><label class="lab" for="bName">Product name</label>
+          <input class="field" id="bName" type="text" maxlength="22" value="Crunch Bites"></div>
+        <div class="ctl"><label class="lab" for="bArt">Snack type</label>
+          <select class="field" id="bArt">
+            <option value="🥔">Potato chips</option><option value="🔺">Tortilla chips</option><option value="🍪">Cookies</option>
+            <option value="🧀">Cheese crackers</option><option value="🍿">Popcorn</option><option value="🥨">Pretzels</option><option value="🥕">Veggie crisps</option>
+          </select></div>
+        <fieldset class="ctl"><legend class="lab">Package color</legend>
+          <div class="swatches" id="bColor">
+            <label><input type="radio" name="bColor" id="col1" value="#7b3fa0" checked><span style="background:#7b3fa0"></span></label>
+            <label><input type="radio" name="bColor" id="col2" value="#0f8a6c"><span style="background:#0f8a6c"></span></label>
+            <label><input type="radio" name="bColor" id="col3" value="#d1495b"><span style="background:#d1495b"></span></label>
+            <label><input type="radio" name="bColor" id="col4" value="#2f5fb3"><span style="background:#2f5fb3"></span></label>
+            <label><input type="radio" name="bColor" id="col5" value="#e08a00"><span style="background:#e08a00"></span></label>
+            <label><input type="radio" name="bColor" id="col6" value="#222222"><span style="background:#222222"></span></label>
+          </div></fieldset>
+        <fieldset class="ctl"><legend class="lab">Branding</legend>
+          <div class="seg">
+            <label><input type="radio" name="bBrand" id="brHigh" value="high"><span>Name brand</span></label>
+            <label><input type="radio" name="bBrand" id="brLow" value="low" checked><span>Store / new</span></label>
+          </div>
+          <span class="hint">Name brand = well known, high market share. Store / new = low share, like the study's unknown brands.</span></fieldset>
+        <div class="ctl"><label class="lab" for="bBudget">Slotting budget</label>
+          <select class="field" id="bBudget">
+            <option value="3000">$3,000</option><option value="6000" selected>$6,000</option><option value="10000">$10,000</option>
+          </select>
+          <span class="hint">What you can pay the store for shelf space. Fees are per facing and differ by shelf. They are illustrative and not from the study.</span></div>
+        <fieldset class="ctl"><legend class="lab">Facings</legend>
+          <div class="stepper">
+            <button type="button" class="stp" id="fMinus" aria-label="Fewer facings">−</button>
+            <input type="range" id="bFace" min="1" max="4" step="1" value="1" aria-label="Number of facings">
+            <button type="button" class="stp" id="fPlus" aria-label="More facings">+</button>
+            <output class="fout" id="fOut" for="bFace">1</output>
+          </div>
+          <span class="hint" id="fHint"></span>
+          <span class="hint warn" id="fWarn" hidden>Past 3 packages, extra facings don't raise your score, because the study's largest display was 12 facings. They still take space from competitors.</span></fieldset>
+        <fieldset class="ctl"><legend class="lab">Shelf</legend>
+          <div class="seg">
+            <label><input type="radio" name="bShelf" id="sh-top" value="top"><span>Top<small>$2,000 / facing</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh-middle" value="middle" checked><span>Middle<small>$2,500 / facing</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh-bottom" value="bottom"><span>Bottom<small>$1,000 / facing</small></span></label>
+          </div></fieldset>
+      </form>
+
+      <div class="stage">
+        <div class="readout" aria-live="polite">
+          <div class="rl"><span class="eyebrow" id="rLabel">Chance a shopper picks your snack</span>
+            <span class="pnum" id="rNum">0%</span>
+            <span class="delta" id="rDelta">Change a variable to see the odds move</span></div>
+          <div class="rr"><span class="tally" id="rRank"></span><div class="contrib" id="rContrib"></div>
+            <div class="budget"><div class="bm" aria-hidden="true"><span id="bmFill"></span></div><span class="tally" id="bSpend"></span></div></div>
+        </div>
+        <section class="unit bunit" id="bunit" aria-label="Shelf with your product"></section>
+        <p class="trade" id="bTrade"></p>
+        <section class="panel why" id="bWhy" aria-live="polite"></section>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>All 12 products on this shelf</h3>
+      <p class="note">Predicted share of shoppers choosing each product. They always add up to 100%, so when your snack gains, competitors lose. The dashed line is an even split (8.3%).</p>
+      <div class="chart" id="bChart"></div>
+    </div>
+
+    <div class="panel"><div class="math" id="bMath" style="border-top:0;padding-top:0"></div></div>
+  </div>
+
+  <footer>
+    <p>Source: Chandon, Hutchinson, Bradlow &amp; Young (2009), "Does In-Store Marketing Work? Effects of the Number and Position of Shelf Facings on Brand Attention and Evaluation at the Point of Purchase," <i>Journal of Marketing</i> 73 (November), 1–17.</p>
+    <p>The study used bar soap and pain relievers on a 4-shelf display with 4, 8 or 12 facings per brand. Here, each package stands in for 4 of the study's facings (1, 2, 3 packages = 4, 8, 12 facings). Odds are built from choice rates the article reports: small brands 1.9% → 3.0% and big brands 13.4% → 14.7% going from 4 to 12 facings, and top shelf 8.8% vs bottom shelf 7.9%. The facings effect stops at 3 packages, the largest display the study tested. The study also kept total shelf space fixed. Extending the shelf to use a bigger budget goes beyond its design. The study's top, middle-two and bottom shelves map to this page's top, middle and bottom shelves. Name brands count as high-market-share brands. Store brands count as low-share brands, like the study's two unknown brands, which were priced as store brands. Name brands are real and unaffiliated with this page. Prices are approximate.</p>
+  </footer>
+</div>
+
+<script>
+const SNACKS = [
+  {id:"chips",  brand:"Lay's",     name:"Classic Potato Chips",       type:"Potato Chips",     art:"🥔", bg:"#f6c400", fg:"#c8102e", share:"high", price:4.29},
+  {id:"tort",   brand:"Doritos",   name:"Nacho Cheese",               type:"Nacho Tortilla Chips", art:"🔺", bg:"#d52b1e", fg:"#ffffff", share:"high", price:4.99},
+  {id:"cookie", brand:"Oreo",      name:"Chocolate Sandwich Cookies", type:"Sandwich Cookies", art:"🍪", bg:"#0057a8", fg:"#ffffff", share:"high", price:4.49},
+  {id:"cheese", brand:"Cheez-It",  name:"Original Crackers",          type:"Cheese Crackers",  art:"🧀", bg:"#e4002b", fg:"#ffd200", share:"high", price:4.19},
+  {id:"corn",   brand:"Smartfood", name:"White Cheddar Popcorn",      type:"Cheddar Popcorn",  art:"🍿", bg:"#1b1b1b", fg:"#ffd400", share:"high", price:4.39},
+  {id:"pretz",  brand:"Snyder's",  name:"Mini Pretzels",              type:"Mini Pretzels",    art:"🥨", bg:"#f39200", fg:"#14284b", share:"high", price:3.69},
+];
+const GENERIC_PRICE={chips:2.49,tort:2.79,cookie:2.69,cheese:2.59,corn:2.49,pretz:2.19};
+const ITEMS = SNACKS.flatMap(s=>[s,{id:"g-"+s.id,brand:"Store Brand",name:s.type,type:s.type,art:s.art,bg:"#f3f1ea",fg:"#1a1a1a",share:"low",generic:true,price:GENERIC_PRICE[s.id]}]);
+const SHELVES = [{key:"top",label:"Top shelf",TOP:.5,VC:-.5},{key:"middle",label:"Middle shelf",TOP:0,VC:.5},{key:"bottom",label:"Bottom shelf",TOP:-.5,VC:-.5}];
+// ---------- Model: every number is a choice rate reported in the article ----------
+// Branding + facings (p. 11): "increasing the number of facings from 4 to 12 increased choice ... from 1.9% to 3%
+// for low-market-share brands but ... from 13.4% to 14.7% for high-market-share brands."
+const RATE={high:{r4:13.4,r12:14.7},low:{r4:1.9,r12:3.0}};
+// Shelf (p. 10): top shelf chosen 8.8%, bottom shelf 7.9%. Middle shelves "slightly lower" than the end shelves;
+// with an overall average of 1 in 12 (8.33%) the middle works out to 8.32%.
+const AVG=100/12;
+const SHELF_RATE={top:8.8,bottom:7.9}; SHELF_RATE.middle=(4*AVG-SHELF_RATE.top-SHELF_RATE.bottom)/2;
+const FCAP=3;  // 3 packages = 12 facings, the largest display the study tested
+
+const $=s=>document.querySelector(s);
+
+// Optional logos: logos/<id>.png next to this page (e.g. logos/chips.png). Missing files fall back to the brand name.
+const logoOK={};
+SNACKS.forEach(s=>{const im=new Image();im.onload=()=>{logoOK[s.id]=true;bUpdate(true)};im.src=`logos/${s.id}.png`});
+const full=p=>p.generic?`Store Brand ${p.name}`:`${p.brand} ${p.name}`;
+function pkgHTML(p){
+  if(p.generic) return `<div class="pkg generic" style="background:${p.bg};color:${p.fg}"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${p.type}</span></div>`;
+  const mark=logoOK[p.id]?`<img class="logo" src="logos/${p.id}.png" alt="">`:`<span class="bn">${p.brand}</span>`;
+  return `<div class="pkg" style="background:${p.bg};color:${p.fg}">${mark}<span class="art" aria-hidden="true">${p.art}</span></div>`;
+}
+const num=(n,d=2)=>(n<0?"−":"")+Math.abs(n).toFixed(d);
+const sgn=(n,d=2)=>(n>0?"+":"")+num(n,d);
+function frac(x){
+  for(const [v,s] of [[.5,"+½"],[-.5,"−½"],[2/3,"+⅔"],[-1/3,"−⅓"],[.25,"+¼"],[-.25,"−¼"],[.75,"+¾"],[-.75,"−¾"],[1,"+1"],[-1,"−1"],[1.5,"+1½"],[0,"0"]]) if(Math.abs(x-v)<1e-9) return s;
+  return sgn(x,2);
+}
+
+/* ---------- Build-your-product mode ---------- */
+const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+// Fixed competitors. Each shelf holds 8 facings; your facings are taken from the widest neighbors.
+const COMP={
+  top:   [{ref:"cookie",f:3},{ref:"g-cookie",f:2},{ref:"corn",f:2},{ref:"g-pretz",f:1}],
+  middle:[{ref:"chips",f:3},{ref:"g-chips",f:2},{ref:"tort",f:2},{ref:"g-tort",f:1}],
+  bottom:[{ref:"cheese",f:3},{ref:"pretz",f:3},{ref:"g-cheese",f:2}],
+};
+const bState={name:"Crunch Bites",art:"🥔",color:"#7b3fa0",brand:"low",facings:1,shelf:"middle",budget:6000};
+// Illustrative slotting fees per facing. Eye level (middle) costs most, as in many real stores.
+const FEE={top:2000,middle:2500,bottom:1000};
+const money=n=>"$"+n.toLocaleString("en-US");
+let lastP=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SH=k=>SHELVES.find(s=>s.key===k);
+// Weight = branding rate (at 2 packages) × facings multiplier × shelf multiplier.
+// Same multiplicative form as the paper's logit choice model; probability = weight ÷ sum of all 12 weights.
+function terms(sh,facings,share){
+  const R=RATE[share], k=Math.min(facings,FCAP);
+  const base=Math.sqrt(R.r4*R.r12);                 // rate at 2 packages (8 facings), halfway between 4 and 12
+  const faceMult=Math.pow(R.r12/R.r4,(k-2)/2);      // ×(r12/r4) per 2 packages, i.e. 4 → 12 facings
+  const shelfMult=SHELF_RATE[sh.key]/AVG;
+  const w=base*faceMult*shelfMult;
+  return {k,base,faceMult,shelfMult,w,u:Math.log(w)};
+}
+const CAP=8;
+const fitFor=k=>CAP-COMP[k].length;
+const affordFor=k=>Math.floor(bState.budget/FEE[k]);
+const maxFor=k=>Math.max(1,affordFor(k));
+function setShelf(k){bState.shelf=k;bState.facings=Math.min(bState.facings,maxFor(k));}
+const myName=st=>(st.name||"").trim()||"Your snack";
+function bLayout(st){
+  const rows=SHELVES.map(sh=>{
+    const items=COMP[sh.key].map(c=>({...ITEM_BY_ID[c.ref],facings:c.f,base:c.f,shelf:sh}));
+    if(sh.key===st.shelf){
+      // Take space from the widest neighbors until each has 1 facing; any facings beyond that extend the shelf.
+      for(let r=st.facings;r>0;r--){let i=0;items.forEach((c,j)=>{if(c.facings>items[i].facings)i=j});if(items[i].facings<=1)break;items[i].facings--;}
+      items.splice(Math.floor(items.length/2),0,{id:"mine",mine:true,brand:myName(st),name:"",art:st.art,bg:st.color,fg:"#ffffff",share:st.brand,facings:st.facings,base:st.facings,shelf:sh});
+    }
+    return {sh,items,total:items.reduce((a,p)=>a+p.facings,0)};
+  });
+  // Keep every shelf the same length: if your shelf was extended, the other shelves grow too,
+  // and their competitors fill the new space (one facing at a time, to whoever has the fewest).
+  const N=Math.max(CAP,...rows.map(r=>r.total));
+  rows.forEach(r=>{
+    while(r.total<N){let i=0;r.items.forEach((c,j)=>{if(c.facings<r.items[i].facings)i=j});r.items[i].facings++;r.total++;}
+  });
+  const all=rows.flatMap(r=>r.items);
+  all.forEach(p=>{p.t=terms(p.shelf,p.facings,p.share);p.u=p.t.u});
+  const S=all.reduce((a,p)=>a+Math.exp(p.u),0);
+  all.forEach(p=>p.prob=Math.exp(p.u)/S);
+  return {rows,all,S,me:all.find(p=>p.mine)};
+}
+const bFull=p=>p.mine?`${p.brand} (yours)`:full(p);
+
+/* ---------- Plain-language reasons ---------- */
+const BRL={high:"Name brand",low:"Store / new brand"};
+const x3=n=>"×"+n.toFixed(3);
+function shelfReason(key,m){
+  return {top:`Top-shelf products were chosen ${SHELF_RATE.top}% of the time vs the ${AVG.toFixed(2)}% average (1 in 12): ${SHELF_RATE.top} ÷ ${AVG.toFixed(2)} = ${x3(m)}. Shoppers assume the best products sit up high.`,
+    middle:`The middle shelves got the most looks but were chosen slightly less than the end shelves. With top ${SHELF_RATE.top}%, bottom ${SHELF_RATE.bottom}% and an ${AVG.toFixed(2)}% average, the middle works out to ${SHELF_RATE.middle.toFixed(2)}%: ${x3(m)}.`,
+    bottom:`Bottom-shelf products were chosen ${SHELF_RATE.bottom}% of the time vs the ${AVG.toFixed(2)}% average: ${SHELF_RATE.bottom} ÷ ${AVG.toFixed(2)} = ${x3(m)}.`}[key];
+}
+function brandReason(share,base){
+  const R=RATE[share];
+  return share==="high"
+    ?`Big brands were chosen ${R.r4}% of the time with 4 facings and ${R.r12}% with 12. Halfway, at 2 packages (8 facings), that's √(${R.r4} × ${R.r12}) = ${base.toFixed(2)}%.`
+    :`Small brands were chosen only ${R.r4}% of the time with 4 facings and ${R.r12}% with 12. Halfway, at 2 packages (8 facings), that's √(${R.r4} × ${R.r12}) = ${base.toFixed(2)}%. Big brands start about ${(Math.sqrt(RATE.high.r4*RATE.high.r12)/base).toFixed(1)}× ahead.`;
+}
+function faceReason(k,share,m){
+  const R=RATE[share], kk=Math.min(k,FCAP), gain=Math.round((R.r12/R.r4-1)*100);
+  return `${k} package${k>1?"s":""} = ${4*k} of the study's facings. For a ${share==="high"?"big":"small"} brand, going from 4 to 12 facings raised choice ${gain}% (${R.r4}% → ${R.r12}%), so ${kk} package${kk>1?"s":""} gives (${R.r12} ÷ ${R.r4})^(${kk}−2)/2 = ${x3(m)}.`+
+    (k>FCAP?` Packages past ${FCAP} add nothing more, because the study's largest display was 12 facings. They still take space from competitors.`:"");
+}
+let prevSnap=null;
+function whyHTML(prev,L){
+  const a=prev.st, b=bState, m0=prev.L.me, m1=L.me;
+  const P0=m0.prob, P1=m1.prob, w0=m0.t.w, w1=m1.t.w, O0=prev.L.S-w0, O1=L.S-w1;
+  const changed=[];
+  if(a.shelf!==b.shelf) changed.push(`Shelf: ${SH(a.shelf).label} → ${SH(b.shelf).label}`);
+  if(a.facings!==b.facings) changed.push(`Facings: ${a.facings} → ${b.facings}`);
+  if(a.brand!==b.brand) changed.push(`Branding: ${BRL[a.brand]} → ${BRL[b.brand]}`);
+  if(a.budget!==b.budget) changed.push(`Budget: ${money(a.budget)} → ${money(b.budget)}`);
+  const cosmetic=a.name!==b.name||a.art!==b.art||a.color!==b.color;
+  const pt=d=>`${d>=0?"+":"−"}${Math.abs(d*100).toFixed(1)} pts`;
+  if(!changed.length||(a.shelf===b.shelf&&a.facings===b.facings&&a.brand===b.brand)){
+    const msg=a.budget!==b.budget
+      ?`The budget doesn't change the odds by itself. It only limits how many facings you can buy (now up to ${maxFor(b.shelf)} on the ${SH(b.shelf).label.toLowerCase()}). Your odds stay at <b>${(P1*100).toFixed(1)}%</b>.`
+      :cosmetic?`Name, snack type and package color weren't measured in the study, so your odds stay at <b>${(P1*100).toFixed(1)}%</b>. Only shelf, facings and branding move the number.`
+      :`Nothing that affects the odds changed. They stay at <b>${(P1*100).toFixed(1)}%</b>.`;
+    return `<h3>Why your odds ${a.budget!==b.budget?"didn't change":"stayed the same"}</h3><p class="note">${msg}</p>`;
+  }
+  const rows=[
+    ["Branding rate",m0.t.base,m1.t.base,v=>v.toFixed(2)+"%",brandReason(b.brand,m1.t.base)],
+    ["Facings",m0.t.faceMult,m1.t.faceMult,x3,faceReason(b.facings,b.brand,m1.t.faceMult)],
+    ["Shelf",m0.t.shelfMult,m1.t.shelfMult,x3,shelfReason(b.shelf,m1.t.shelfMult)],
+  ].filter(r=>Math.abs(r[2]-r[1])>1e-9);
+  const terms=rows.map(([k,x,y,f,why])=>`<div class="term">${k}: ${f(x)} → ${f(y)} <b class="${y>x?"up":"down"}">${y>x?"▲":"▼"}</b><em>${why}</em></div>`).join("");
+  const prevF=Object.fromEntries(prev.L.all.filter(p=>!p.mine).map(p=>[p.id,p.facings]));
+  const moved=L.all.filter(p=>!p.mine&&prevF[p.id]!==p.facings);
+  const lost=moved.filter(p=>p.facings<prevF[p.id]), gained=moved.filter(p=>p.facings>prevF[p.id]);
+  const list=arr=>arr.length>4?`${arr.length} competitors`:arr.map(p=>`${full(p)} (${prevF[p.id]}→${p.facings})`).join(", ");
+  const compTxt=moved.length?[lost.length?`Lost facings: ${list(lost)}.`:"",gained.length?`Gained facings: ${list(gained)}.`:""].filter(Boolean).join(" "):"No competitor's facings changed.";
+  const own=w1/(w1+O0)-P0, comp=P1-w1/(w1+O0);
+  return `<h3>Why your odds went from ${(P0*100).toFixed(1)}% to ${(P1*100).toFixed(1)}%</h3>
+    <ol>
+      <li><span class="wh">What you changed</span><span class="wb">${changed.join(" · ")}</span></li>
+      <li><span class="wh">Your weight went from ${w0.toFixed(2)} to ${w1.toFixed(2)} <span class="${w1>=w0?"up":"down"}">(×${(w1/w0).toFixed(2)})</span></span>
+        <span class="wb">Weight = branding rate × facings × shelf. What changed:${terms||" nothing."}</span></li>
+      <li><span class="wh">The 11 competitors' weights now total ${O1.toFixed(2)} (was ${O0.toFixed(2)})</span>
+        <span class="wb">${compTxt} ${Math.abs(O1-O0)>1e-9?(O1<O0?"Less competition makes your share bigger.":"More competition makes your share smaller."):""}</span></li>
+      <li><span class="wh">New odds: ${w1.toFixed(2)} ÷ (${w1.toFixed(2)} + ${O1.toFixed(2)}) = <span class="${P1>=P0?"up":"down"}">${(P1*100).toFixed(1)}%</span></span>
+        <span class="wb">Of the ${pt(P1-P0)} change, <b>${pt(own)}</b> came from your own weight and <b>${pt(comp)}</b> from changes to the competitors.</span></li>
+    </ol>`;
+}
+function whyStartHTML(L){
+  const m=L.me, t=m.t, O=L.S-t.w, b=bState;
+  return `<h3>Why your odds are ${(m.prob*100).toFixed(1)}%</h3>
+    <ol>
+      <li><span class="wh">Your weight = ${t.base.toFixed(2)} × ${t.faceMult.toFixed(3)} × ${t.shelfMult.toFixed(3)} = ${t.w.toFixed(2)}</span><span class="wb">
+        <div class="term">Branding rate ${t.base.toFixed(2)}%<em>${brandReason(b.brand,t.base)}</em></div>
+        <div class="term">Facings ${x3(t.faceMult)}<em>${faceReason(b.facings,b.brand,t.faceMult)}</em></div>
+        <div class="term">Shelf ${x3(t.shelfMult)}<em>${shelfReason(b.shelf,t.shelfMult)}</em></div></span></li>
+      <li><span class="wh">The 11 competitors' weights total ${O.toFixed(2)}</span><span class="wb">Each competitor gets a weight the same way, from its own branding, facings and shelf.</span></li>
+      <li><span class="wh">Your odds = ${t.w.toFixed(2)} ÷ (${t.w.toFixed(2)} + ${O.toFixed(2)}) = ${(m.prob*100).toFixed(1)}%</span><span class="wb">Change any variable on the left and this panel explains why the number moved.</span></li>
+    </ol>`;
+}
+
+function bUpdate(quiet){
+  const L=bLayout(bState), me=L.me, P=me.prob;
+  if(!quiet||!prevSnap) $("#bWhy").innerHTML=prevSnap?whyHTML(prevSnap,L):whyStartHTML(L);
+  prevSnap={st:{...bState},L};
+  // Shelf
+  const unit=$("#bunit"); unit.innerHTML="";
+  const N=Math.max(CAP,...L.rows.map(r=>r.total));
+  const inner=document.createElement("div"); inner.className="unit-inner"; inner.style.minWidth=`${N*34}px`; unit.appendChild(inner);
+  L.rows.forEach(({sh,items,total})=>{
+    const row=document.createElement("div"); row.className="shelf-row";
+    const here=sh.key===bState.shelf;
+    row.innerHTML=`<div class="shelf-head"><span class="shelf-label">${sh.label}</span>${here?"":`<button class="move" type="button" data-move="${sh.key}">Move here</button>`}</div>`;
+    const shelf=document.createElement("div"); shelf.className="shelf";
+    const rail=document.createElement("div"); rail.className="rail";
+    shelf.style.gridTemplateColumns=rail.style.gridTemplateColumns=`repeat(${total},minmax(0,1fr))`;
+    items.forEach(p=>{
+      const d=document.createElement("div"); d.className="product"; d.style.gridColumn=`span ${p.facings}`;
+      const pk=p.mine?`<div class="pkg mine" style="background:${p.bg};color:#fff"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${esc(p.brand)}</span></div>`:pkgHTML(p);
+      d.innerHTML=`<div class="facings">${Array.from({length:p.facings},()=>pk).join("")}</div>`;
+      d.setAttribute("aria-label",`${p.mine?esc(myName(bState))+", your product":full(p)}, ${p.facings} facing${p.facings>1?"s":""}`);
+      shelf.appendChild(d);
+      const t=document.createElement("div"); t.className="tag"; t.style.gridColumn=`span ${p.facings}`; t.setAttribute("aria-hidden","true");
+      t.innerHTML=p.mine?`<span class="you">YOU</span><span class="tn">${esc(p.brand)}</span>`
+        :`<span class="tn">${full(p)}</span>${p.facings<p.base?`<span class="cut">−${p.base-p.facings} facing</span>`:p.facings>p.base?`<span class="gain">+${p.facings-p.base} facing${p.facings-p.base>1?"s":""}</span>`:`<span class="tp">$${p.price.toFixed(2)}</span>`}`;
+      rail.appendChild(t);
+    });
+    row.appendChild(shelf); row.appendChild(rail); inner.appendChild(row);
+  });
+  unit.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>{setShelf(b.dataset.move);syncForm();bUpdate()}));
+  // Trade-off note
+  const cuts=L.rows.find(r=>r.sh.key===bState.shelf).items.filter(p=>!p.mine&&p.facings<p.base);
+  const ext=L.rows.find(r=>r.sh.key===bState.shelf).total-CAP;
+  $("#bTrade").textContent=`Each shelf normally holds ${CAP} facings, so your ${me.facings} facing${me.facings>1?"s":""} took space from `+cuts.map(p=>`${full(p)} (${p.base}→${p.facings})`).join(", ")+"."+
+    (ext>0?` Every competitor on your shelf is down to 1 facing, so all three shelves were extended by ${ext} facing${ext>1?"s":""} each (${CAP} → ${CAP+ext}). Competitors on the other shelves filled their new space.`:"");
+  // Readout
+  $("#rLabel").textContent=`Chance a shopper picks ${myName(bState)}`;
+  $("#rNum").textContent=(P*100).toFixed(1)+"%";
+  const dl=$("#rDelta");
+  if(quiet){}
+  else if(lastP!==null&&Math.abs(P-lastP)>1e-9){const d=(P-lastP)*100;dl.className="delta "+(d>0?"up":"down");dl.textContent=`${d>0?"▲ +":"▼ −"}${Math.abs(d).toFixed(1)} pts from your last change`}
+  else if(lastP!==null){dl.className="delta";dl.textContent="No change from your last setting"}
+  lastP=P;
+  const ranked=L.all.slice().sort((a,b)=>b.prob-a.prob), rank=ranked.indexOf(me)+1;
+  const vsEven=(P*12-1)*100;
+  $("#rRank").textContent=`Rank #${rank} of 12 · ${vsEven>=0?"+":"−"}${Math.abs(vsEven).toFixed(0)}% vs an even split`;
+  const spent=me.facings*FEE[bState.shelf], left=bState.budget-spent;
+  $("#bmFill").style.width=Math.min(100,spent/bState.budget*100).toFixed(1)+"%";
+  $("#bSpend").textContent=`Spent ${money(spent)} of ${money(bState.budget)} · ${money(left)} left · ${(P*100/(spent/1000)).toFixed(1)} pts per $1,000`;
+  $("#rContrib").innerHTML=[["Branding",me.t.base.toFixed(2)+"%"],["Facings","×"+me.t.faceMult.toFixed(2)],["Shelf","×"+me.t.shelfMult.toFixed(2)]].map(([k,v])=>`<span>${k} ${v}</span>`).join("");
+  // Chart
+  const max=Math.max(.13,ranked[0].prob*1.08);
+  $("#bChart").innerHTML=ranked.map(q=>`<div class="bar-row${q.mine?" me":""}"><span class="nm" title="${esc(bFull(q))}">${esc(bFull(q))}</span>
+    <span class="track"><span class="fill" style="width:${(q.prob/max*100).toFixed(1)}%"></span><span class="baseline" style="left:${(1/12/max*100).toFixed(1)}%"></span></span>
+    <span class="pc">${(q.prob*100).toFixed(1)}%</span></div>`).join("")+
+    `<div class="axis"><span></span><span class="ticks"><span>0%</span><span>${(max*50).toFixed(1)}%</span><span>${(max*100).toFixed(1)}%</span></span><span></span></div>`;
+  // Live math
+  const t=me.t, R=RATE[bState.brand], kk=Math.min(me.facings,FCAP);
+  $("#bMath").innerHTML=`<h3>How your odds are calculated</h3>
+    <p class="note">Every number below is a choice rate the article reports. Each product gets a weight, roughly its expected choice rate in the study (%). Your chance is your weight divided by the total of all 12 weights. These numbers update with every change.</p>
+    <div class="step"><span class="sn">Step 1</span><h4>Your snack's weight</h4></div>
+    <span class="reason"><b>Branding:</b> ${brandReason(bState.brand,t.base)}</span>
+    <span class="reason"><b>Facings:</b> ${faceReason(me.facings,bState.brand,t.faceMult)}</span>
+    <span class="reason"><b>Shelf:</b> ${shelfReason(bState.shelf,t.shelfMult)}</span>
+    <div class="eq">Branding rate = √(${R.r4} × ${R.r12}) = <b>${t.base.toFixed(2)}%</b><br>
+      Facings      = (${R.r12} ÷ ${R.r4})^((${kk}${me.facings>FCAP?` (capped from ${me.facings})`:""} − 2) ÷ 2) = <b>${x3(t.faceMult)}</b><br>
+      Shelf        = ${SHELF_RATE[bState.shelf].toFixed(2)} ÷ ${AVG.toFixed(2)} = <b>${x3(t.shelfMult)}</b><br>
+      Weight       = ${t.base.toFixed(2)} × ${t.faceMult.toFixed(3)} × ${t.shelfMult.toFixed(3)} = <b>${t.w.toFixed(2)}</b></div>
+    <div class="step"><span class="sn">Step 2</span><h4>Compare it with the 11 competitors</h4></div>
+    <div class="eq">Sum of all 12 weights = ${L.S.toFixed(2)}<br>
+      P(${esc(myName(bState))}) = ${t.w.toFixed(2)} ÷ ${L.S.toFixed(2)} = <b>${(P*100).toFixed(1)}%</b></div>
+    <p class="note">Where the numbers come from (Chandon et al. 2009). Branding and facings: p. 11, small brands 1.9% → 3.0% and big brands 13.4% → 14.7% going from 4 to 12 facings. Shelf: p. 10, top shelf 8.8% vs bottom shelf 7.9%. The middle shelves are described as slightly lower than the end shelves, so their ${SHELF_RATE.middle.toFixed(2)}% is worked out from the 1-in-12 average. Multiplying these effects follows the paper's choice model (a multinomial logit). The study only tested up to 12 facings (3 packages), so the facings effect stops there.</p>`;
+}
+function syncForm(){
+  if($("#bName").value!==bState.name) $("#bName").value=bState.name;
+  if($("#bArt").value!==bState.art) $("#bArt").value=bState.art;
+  document.querySelectorAll('[name="bColor"]').forEach(i=>i.checked=i.value===bState.color);
+  document.querySelectorAll('[name="bBrand"]').forEach(i=>i.checked=i.value===bState.brand);
+  document.querySelectorAll('[name="bShelf"]').forEach(i=>i.checked=i.value===bState.shelf);
+  const mx=maxFor(bState.shelf), r=$("#bFace");
+  r.max=mx; r.value=bState.facings;
+  $("#fOut").textContent=bState.facings;
+  $("#fMinus").disabled=bState.facings<=1; $("#fPlus").disabled=bState.facings>=mx;
+  $("#bBudget").value=String(bState.budget);
+  const fit=fitFor(bState.shelf);
+  $("#fHint").textContent=`Up to ${mx} on the ${SH(bState.shelf).label.toLowerCase()} with your budget (${money(FEE[bState.shelf])} each). Up to ${fit} fit by taking space from neighbors. Past ${fit}, the shelf gets longer. Each package = 4 facings in the study.`;
+  $("#fWarn").hidden=bState.facings<=3;
+}
+$("#fMinus").addEventListener("click",()=>{if(bState.facings>1){bState.facings--;syncForm();bUpdate()}});
+$("#fPlus").addEventListener("click",()=>{if(bState.facings<maxFor(bState.shelf)){bState.facings++;syncForm();bUpdate()}});
+$("#bform").addEventListener("submit",e=>e.preventDefault());
+$("#bform").addEventListener("input",e=>{
+  const el=e.target;
+  if(el.id==="bName") bState.name=el.value;
+  else if(el.id==="bArt") bState.art=el.value;
+  else if(el.name==="bColor") bState.color=el.value;
+  else if(el.name==="bBrand") bState.brand=el.value;
+  else if(el.id==="bFace") bState.facings=+el.value;
+  else if(el.id==="bBudget"){bState.budget=+el.value;bState.facings=Math.min(bState.facings,maxFor(bState.shelf));}
+  else if(el.name==="bShelf") setShelf(el.value);
+  syncForm();
+  bUpdate();
+});
+syncForm();
+bUpdate();
+</script>
+
+</body>
+</html>
