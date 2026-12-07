@@ -306,6 +306,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       <h3>All 12 products on this shelf</h3>
       <p class="note">Predicted share of shoppers choosing each product. They always add up to 100%, so when your snack gains, competitors lose. The dashed line is an even split (8.3%).</p>
       <div class="chart" id="bChart"></div>
+      <p class="note" id="bTotal"></p>
     </div>
 
     <div class="panel"><div class="math" id="bMath" style="border-top:0;padding-top:0"></div></div>
@@ -363,8 +364,12 @@ const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const COMP={
   top:   [{ref:"cookie",f:3},{ref:"g-cookie",f:2},{ref:"corn",f:2},{ref:"g-pretz",f:1}],
   middle:[{ref:"chips",f:3},{ref:"g-chips",f:2},{ref:"tort",f:2},{ref:"g-tort",f:1}],
-  bottom:[{ref:"cheese",f:3},{ref:"pretz",f:3},{ref:"g-cheese",f:2}],
+  bottom:[{ref:"cheese",f:3},{flex:true,f:3},{ref:"g-cheese",f:2}],
 };
+// Keep the shelf at 6 name brands + 6 store brands, like the study's half high-share / half low-share design.
+// The flex slot is Snyder's when your snack is a store brand, and a store brand when your snack is a name brand.
+const FLEX={low:"pretz",high:"g-corn"};
+const refOf=(c,st)=>c.flex?FLEX[st.brand]:c.ref;
 const bState={name:"Crunch Bites",art:"🥔",color:"#7b3fa0",brand:"low",facings:1,shelf:"middle",budget:6000};
 // Illustrative slotting fees per facing. Eye level (middle) costs most, as in many real stores.
 const FEE={top:2000,middle:2500,bottom:1000};
@@ -390,7 +395,7 @@ function setShelf(k){bState.shelf=k;bState.facings=Math.min(bState.facings,maxFo
 const myName=st=>(st.name||"").trim()||"Your snack";
 function bLayout(st){
   const rows=SHELVES.map(sh=>{
-    const items=COMP[sh.key].map(c=>({...ITEM_BY_ID[c.ref],facings:c.f,base:c.f,shelf:sh}));
+    const items=COMP[sh.key].map(c=>({...ITEM_BY_ID[refOf(c,st)],facings:c.f,base:c.f,shelf:sh}));
     if(sh.key===st.shelf){
       // Take space from the widest neighbors until each has 1 facing; any facings beyond that extend the shelf.
       for(let r=st.facings;r>0;r--){let i=0;items.forEach((c,j)=>{if(c.facings>items[i].facings)i=j});if(items[i].facings<=1)break;items[i].facings--;}
@@ -456,10 +461,12 @@ function whyHTML(prev,L){
   ].filter(r=>Math.abs(r[2]-r[1])>1e-9);
   const terms=rows.map(([k,x,y,f,why])=>`<div class="term">${k}: ${f(x)} → ${f(y)} <b class="${y>x?"up":"down"}">${y>x?"▲":"▼"}</b><em>${why}</em></div>`).join("");
   const prevF=Object.fromEntries(prev.L.all.filter(p=>!p.mine).map(p=>[p.id,p.facings]));
-  const moved=L.all.filter(p=>!p.mine&&prevF[p.id]!==p.facings);
+  const moved=L.all.filter(p=>!p.mine&&p.id in prevF&&prevF[p.id]!==p.facings);
+  const swapIn=L.all.find(p=>!p.mine&&!(p.id in prevF)), swapOut=swapIn&&prev.L.all.find(p=>!p.mine&&!L.all.some(q=>q.id===p.id));
+  const swapTxt=swapIn&&swapOut?`${full(swapOut)} was replaced by ${full(swapIn)}, so the shelf stays at 6 name brands and 6 store brands, like the study. `:"";
   const lost=moved.filter(p=>p.facings<prevF[p.id]), gained=moved.filter(p=>p.facings>prevF[p.id]);
   const list=arr=>arr.length>4?`${arr.length} competitors`:arr.map(p=>`${full(p)} (${prevF[p.id]}→${p.facings})`).join(", ");
-  const compTxt=moved.length?[lost.length?`Lost facings: ${list(lost)}.`:"",gained.length?`Gained facings: ${list(gained)}.`:""].filter(Boolean).join(" "):"No competitor's facings changed.";
+  const compTxt=swapTxt+(moved.length?[lost.length?`Lost facings: ${list(lost)}.`:"",gained.length?`Gained facings: ${list(gained)}.`:""].filter(Boolean).join(" "):"No competitor's facings changed.");
   const own=w1/(w1+O0)-P0, comp=P1-w1/(w1+O0);
   return `<h3>Why your odds went from ${(P0*100).toFixed(1)}% to ${(P1*100).toFixed(1)}%</h3>
     <ol>
@@ -540,6 +547,7 @@ function bUpdate(quiet){
     <span class="track"><span class="fill" style="width:${(q.prob/max*100).toFixed(1)}%"></span><span class="baseline" style="left:${(1/12/max*100).toFixed(1)}%"></span></span>
     <span class="pc">${(q.prob*100).toFixed(1)}%</span></div>`).join("")+
     `<div class="axis"><span></span><span class="ticks"><span>0%</span><span>${(max*50).toFixed(1)}%</span><span>${(max*100).toFixed(1)}%</span></span><span></span></div>`;
+  $("#bTotal").textContent=`Raw weights total ${L.S.toFixed(2)}. Each is multiplied by 100 ÷ ${L.S.toFixed(2)} = ×${(100/L.S).toFixed(3)}, so the chances add up to exactly 100%. The shelf always has 6 name brands and 6 store brands, as in the study.`;
   // Live math
   const t=me.t, R=RATE[bState.brand], kk=Math.min(me.facings,FCAP);
   $("#bMath").innerHTML=`<h3>How your odds are calculated</h3>
@@ -554,7 +562,9 @@ function bUpdate(quiet){
       Weight       = ${t.base.toFixed(2)} × ${t.faceMult.toFixed(3)} × ${t.shelfMult.toFixed(3)} = <b>${t.w.toFixed(2)}</b></div>
     <div class="step"><span class="sn">Step 2</span><h4>Compare it with the 11 competitors</h4></div>
     <div class="eq">Sum of all 12 weights = ${L.S.toFixed(2)}<br>
-      P(${esc(myName(bState))}) = ${t.w.toFixed(2)} ÷ ${L.S.toFixed(2)} = <b>${(P*100).toFixed(1)}%</b></div>
+      Scale = 100 ÷ ${L.S.toFixed(2)} = ×${(100/L.S).toFixed(3)}<br>
+      P(${esc(myName(bState))}) = ${t.w.toFixed(2)} × ${(100/L.S).toFixed(3)} = ${t.w.toFixed(2)} ÷ ${L.S.toFixed(2)} = <b>${(P*100).toFixed(1)}%</b></div>
+    <p class="note">The raw weights total ${L.S.toFixed(2)}, not exactly 100. Each weight is a choice rate for a typical study shelf, and this shelf's mix of facings and positions isn't exactly typical. Multiplying every weight by the same scale makes the 12 chances add up to exactly 100%. ${L.S>100?"A total above 100 means this shelf is a little more competitive than average, so every chance is scaled down slightly.":"A total below 100 means this shelf is a little less competitive than average, so every chance is scaled up slightly."}</p>
     <p class="note">Where the numbers come from (Chandon et al. 2009). Branding and facings: p. 11, small brands 1.9% → 3.0% and big brands 13.4% → 14.7% going from 4 to 12 facings. Shelf: p. 10, top shelf 8.8% vs bottom shelf 7.9%. The middle shelves are described as slightly lower than the end shelves, so their ${SHELF_RATE.middle.toFixed(2)}% is worked out from the 1-in-12 average. Multiplying these effects follows the paper's choice model (a multinomial logit). The study only tested up to 12 facings (3 packages), so the facings effect stops there.</p>`;
 }
 function syncForm(){
