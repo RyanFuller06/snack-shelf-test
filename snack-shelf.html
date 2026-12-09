@@ -257,22 +257,6 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
   <div class="mode" id="builder">
     <div class="builder">
       <form class="controls" id="bform" autocomplete="off">
-        <div class="ctl"><label class="lab" for="bName">Product name</label>
-          <input class="field" id="bName" type="text" maxlength="22" value="Crunch Bites"></div>
-        <div class="ctl"><label class="lab" for="bArt">Snack type</label>
-          <select class="field" id="bArt">
-            <option value="🥔">Potato chips</option><option value="🔺">Tortilla chips</option><option value="🍪">Cookies</option>
-            <option value="🧀">Cheese crackers</option><option value="🍿">Popcorn</option><option value="🥨">Pretzels</option><option value="🥕">Veggie crisps</option>
-          </select></div>
-        <fieldset class="ctl"><legend class="lab">Package color</legend>
-          <div class="swatches">
-            <label><input type="radio" name="bColor" id="col1" value="#7b3fa0" checked><span style="background:#7b3fa0"></span></label>
-            <label><input type="radio" name="bColor" id="col2" value="#0f8a6c"><span style="background:#0f8a6c"></span></label>
-            <label><input type="radio" name="bColor" id="col3" value="#d1495b"><span style="background:#d1495b"></span></label>
-            <label><input type="radio" name="bColor" id="col4" value="#2f5fb3"><span style="background:#2f5fb3"></span></label>
-            <label><input type="radio" name="bColor" id="col5" value="#e08a00"><span style="background:#e08a00"></span></label>
-            <label><input type="radio" name="bColor" id="col6" value="#222222"><span style="background:#222222"></span></label>
-          </div></fieldset>
         <fieldset class="ctl"><legend class="lab">Market share</legend>
           <div class="seg">
             <label><input type="radio" name="bBrand" id="brHigh" value="high"><span>High<small>name brand</small></span></label>
@@ -414,7 +398,7 @@ function whyHTML(prev,cur){
   if(a.facings!==b.facings) changed.push(`Facings: ${a.facings} → ${b.facings}`);
   if(a.shelf!==b.shelf) changed.push(`Shelf: ${a.shelf} → ${b.shelf}`);
   if(!changed.length){
-    const msg=`Name, snack type and package color weren't measured in the study, so nothing changes. Only market share, facings and shelf enter the math.`;
+    const msg=`Only market share, facings and shelf enter the math.`;
     return `<h3>Why nothing changed</h3><p class="note">${msg}</p>`;
   }
   const nTerms=[], cTerms=[];
@@ -482,9 +466,6 @@ function bUpdate(quiet){
   $("#bTrade").textContent=`The shelf is a 4 × 4 grid: 4 shelves, 4 columns, and each cell holds one package (4 facings). Your ${bState.facings} facings fill ${pkgs(bState.facings)} of the 4 cells on shelf ${bState.shelf}`+(parts.length?`, so ${parts.join(", ")}.`:".")+" Competitors are shown for context. In this model each product's probabilities are worked out on their own, so they don't change yours.";
 }
 function syncForm(){
-  if($("#bName").value!==bState.name) $("#bName").value=bState.name;
-  if($("#bArt").value!==bState.art) $("#bArt").value=bState.art;
-  document.querySelectorAll('[name="bColor"]').forEach(i=>i.checked=i.value===bState.color);
   document.querySelectorAll('[name="bBrand"]').forEach(i=>i.checked=i.value===bState.brand);
   document.querySelectorAll('[name="bShelf"]').forEach(i=>i.checked=+i.value===bState.shelf);
   document.querySelectorAll('[name="bFace"]').forEach(i=>i.checked=+i.value===bState.facings);
@@ -492,10 +473,7 @@ function syncForm(){
 $("#bform").addEventListener("submit",e=>e.preventDefault());
 $("#bform").addEventListener("input",e=>{
   const el=e.target;
-  if(el.id==="bName") bState.name=el.value;
-  else if(el.id==="bArt") bState.art=el.value;
-  else if(el.name==="bColor") bState.color=el.value;
-  else if(el.name==="bBrand") bState.brand=el.value;
+  if(el.name==="bBrand") bState.brand=el.value;
   else if(el.name==="bFace") bState.facings=+el.value;
   else if(el.name==="bShelf") bState.shelf=+el.value;
   syncForm(); bUpdate();
