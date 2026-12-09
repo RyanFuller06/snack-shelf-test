@@ -1,0 +1,504 @@
+<title>The Snack Shelf Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a store aisle — one steel shelving unit (3 shelves × 8 facing slots), results panel below reads like a lab report. */
+:root{
+  --aisle:#e6ecee; --panel:#f8fafa; --ink:#172126; --muted:#56666d; --line:#c9d3d7;
+  --shelf-back:#d3dcdf; --steel:#33434b; --steel-hi:#5a6c74;
+  --tag-bg:#fff7cf; --tag-ink:#1d1a0c; --tag-cut:#a73d33; --tag-gain:#236b3c;
+  --accent:#0d7484; --accent-soft:#d3eef1;
+  --good:#2b7d47; --good-soft:#dcf0e2; --mid:#9a6512; --mid-soft:#f6ead2; --bad:#a73d33; --bad-soft:#f6dfdc;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --aisle:#101619; --panel:#182126; --ink:#e3eaed; --muted:#93a4ab; --line:#2d3a40;
+  --shelf-back:#1d272c; --steel:#5b6e77; --steel-hi:#7c9099;
+  --tag-bg:#efe6b8; --tag-ink:#1d1a0c;
+  --accent:#43c3d2; --accent-soft:#12363c;
+  --good:#5fc47f; --good-soft:#163222; --mid:#e2aa4c; --mid-soft:#352a14; --bad:#ec7b70; --bad-soft:#3a1d1a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --aisle:#101619; --panel:#182126; --ink:#e3eaed; --muted:#93a4ab; --line:#2d3a40;
+  --shelf-back:#1d272c; --steel:#5b6e77; --steel-hi:#7c9099;
+  --tag-bg:#efe6b8; --tag-ink:#1d1a0c;
+  --accent:#43c3d2; --accent-soft:#12363c;
+  --good:#5fc47f; --good-soft:#163222; --mid:#e2aa4c; --mid-soft:#352a14; --bad:#ec7b70; --bad-soft:#3a1d1a;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--aisle);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(2.4rem,6vw,3.6rem);text-transform:uppercase}
+h3{font-size:1.25rem}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:10px}
+.vars{display:flex;flex-wrap:wrap;gap:8px}
+.vars span{font:600 .8rem var(--f-body);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px}
+
+/* Shelving unit */
+.unit{background:var(--shelf-back);border:6px solid var(--steel);border-radius:4px;padding:14px 10px 0;display:flex;flex-direction:column}
+.shelf-row{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.shelf-label{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+.shelf{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 4px;align-items:end;margin-bottom:3px}
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 4px;align-items:start;margin:0 -10px 14px;padding:5px 10px 6px;background:linear-gradient(var(--steel-hi),var(--steel))}
+.shelf-row:last-child .rail{margin-bottom:0}
+.product{all:unset;cursor:pointer;display:flex;flex-direction:column;min-width:0;position:relative;border-radius:6px 6px 0 0;outline-offset:3px;transition:transform .15s ease}
+.product:hover{transform:translateY(-3px)}
+.product:focus-visible{outline:3px solid var(--accent)}
+.product.picked{transform:translateY(-6px)}
+.product.picked .facings{box-shadow:0 0 0 3px var(--accent),0 10px 18px rgba(0,0,0,.25)}
+.facings{display:flex;gap:3px;border-radius:6px 6px 2px 2px}
+.pkg{flex:1 1 0;min-width:0;aspect-ratio:3/4.4;max-width:100%;border-radius:9px 9px 3px 3px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.14),inset 3px 0 0 rgba(255,255,255,.18)}
+.pkg::before{content:"";position:absolute;inset:0 0 auto;height:9%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 3px,transparent 3px 6px)}
+.pkg .art{font-size:clamp(1rem,3.4vw,1.9rem);line-height:1}
+.pkg .bn{font-family:var(--f-display);font-weight:700;font-size:clamp(.5rem,1.4vw,.78rem);text-transform:uppercase;letter-spacing:.03em;text-align:center;line-height:1;padding:0 2px;overflow-wrap:anywhere}
+.pkg.generic{border-radius:3px;box-shadow:inset 0 0 0 2px #1a1a1a}
+.pkg.generic::before{display:none}
+.pkg.generic .bn{background:#1a1a1a;color:#f6f3e8;width:100%;padding:3px 2px;letter-spacing:.08em}
+.pkg .logo{width:82%;max-height:34%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.tag{background:var(--tag-bg);color:var(--tag-ink);border-radius:2px;padding:2px 5px;min-height:24px;min-width:0;display:flex;flex-direction:column;justify-content:center;box-shadow:0 1px 0 rgba(0,0,0,.25);cursor:pointer}
+.tag.picked{outline:2px solid var(--accent);outline-offset:1px}
+.tag .tn{font-size:.62rem;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
+.tag .tp{font-family:var(--f-mono);font-size:.8rem;font-variant-numeric:tabular-nums;line-height:1.1}
+@media (max-width:620px){.tag .tn{display:none}.pkg .bn{font-size:.42rem}.unit{padding-inline:6px}.rail{margin-inline:-6px;padding-inline:6px;gap:0 2px}.shelf{gap:0 2px}.facings{gap:1px}.tag{padding:2px}.tag .tp{font-size:.66rem}}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.btn{font:600 .95rem var(--f-body);border:2px solid var(--ink);background:transparent;color:var(--ink);padding:9px 16px;border-radius:999px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:hover{filter:brightness(1.08)}
+.tally{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Results */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:18px}
+.verdict{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start;justify-content:space-between}
+.verdict .vt{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 320px}
+.big{font-family:var(--f-display);font-weight:700;text-transform:uppercase;font-size:clamp(2rem,5vw,2.8rem);line-height:1}
+.meter{display:flex;gap:4px}
+.meter i{width:26px;height:10px;border-radius:2px;background:var(--line)}
+.score{flex:none;display:flex;flex-direction:column;gap:6px}
+.score .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.factor{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--aisle)}
+.factor .fh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.factor .fk{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.factor .fv{font-weight:700}
+.factor p{font-size:.88rem;color:var(--muted)}
+.factor p strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.pill{font:600 .72rem var(--f-body);padding:3px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.mid{background:var(--mid-soft);color:var(--mid)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.stat{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+
+.chart{display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+.bar-row,.axis{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) 3.4rem;gap:10px;align-items:center}
+.bar-row{font-size:.82rem}
+.bar-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .track{height:14px;background:var(--aisle);border-radius:2px;position:relative;overflow:hidden}
+.bar-row .fill{position:absolute;inset:0 auto 0 0;background:var(--steel-hi);border-radius:2px}
+.bar-row.me .fill{background:var(--accent)}
+.bar-row.me .nm{font-weight:700;color:var(--accent)}
+.bar-row .pc{font-family:var(--f-mono);text-align:right}
+.axis{font-family:var(--f-mono);font-size:.68rem;color:var(--muted)}
+.axis .ticks{display:flex;justify-content:space-between}
+.baseline{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1px dashed var(--ink);opacity:.5}
+@media (max-width:520px){.bar-row,.axis{grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) 3rem}}
+
+.math{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:20px}
+.math p{max-width:72ch;font-size:.9rem}
+.step{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.step h4{margin:0;font-family:var(--f-display);font-size:1.15rem;font-weight:700}
+.sn{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eq{font-family:var(--f-mono);font-size:.85rem;background:var(--aisle);border-left:3px solid var(--accent);padding:10px 14px;line-height:1.8;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tbl table{border-collapse:collapse;width:100%;min-width:640px;font-size:.84rem}
+.tbl th,.tbl td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--aisle)}
+.tbl tr.grp td{font-family:var(--f-display);font-weight:700;font-size:1rem;text-transform:uppercase;letter-spacing:.04em;background:var(--panel);color:var(--accent);padding-top:12px}
+.tbl tfoot td{border-bottom:0;font-weight:600;background:var(--aisle)}
+.tbl .n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .w{color:var(--muted);min-width:12rem}
+.tbl .vn{display:block;font-family:var(--f-mono);font-size:.78rem}
+.tbl .vd{display:block;color:var(--muted);font-size:.76rem}
+.tbl .se{color:var(--muted)}
+.note{font-size:.82rem;color:var(--muted);max-width:75ch}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tab{all:unset;cursor:pointer;padding:10px 16px;font:600 .95rem var(--f-body);color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mode{display:flex;flex-direction:column;gap:22px}
+
+/* Builder */
+.builder{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.builder{grid-template-columns:minmax(0,1fr)}}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.ctl{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.ctl .lab{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0}
+.ctl .hint{font-size:.76rem;color:var(--muted)}
+.field{font:inherit;padding:9px 12px;border:2px solid var(--line);border-radius:8px;background:var(--aisle);color:var(--ink);width:100%}
+.field:focus{outline:none;border-color:var(--accent)}
+.seg{display:flex;border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;position:relative;min-width:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;text-align:center;padding:8px 4px;cursor:pointer;font-weight:600;font-size:.88rem}
+.seg label+label span{border-left:1px solid var(--line)}
+.seg input:checked+span{background:var(--accent);color:var(--panel)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:-3px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches label{position:relative}
+.swatches input{position:absolute;opacity:0;width:1px;height:1px}
+.swatches span{display:block;width:30px;height:30px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.swatches input:checked+span{box-shadow:0 0 0 3px var(--accent)}
+.swatches input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+.why{gap:12px}
+.why ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:why}
+.why li{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:4px 10px;counter-increment:why}
+.why li::before{content:counter(why);grid-row:span 2;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 .8rem var(--f-mono);display:grid;place-items:center}
+.why .wh{font-weight:700}
+.why .wb{font-size:.88rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+.why .wb b{color:var(--ink);font-variant-numeric:tabular-nums}
+.why .term{font-family:var(--f-mono);font-size:.78rem;background:var(--aisle);border-radius:6px;padding:6px 10px;overflow-wrap:anywhere}
+.why .term em{font-style:normal;font-family:var(--f-body);font-size:.82rem;color:var(--muted);display:block;margin-top:2px}
+.why .up{color:var(--good)} .why .down{color:var(--bad)}
+.reason{display:block;font-family:var(--f-body);font-size:.8rem;color:var(--muted);margin:0 0 6px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stp{width:34px;height:34px;flex:none;border-radius:8px;border:2px solid var(--line);background:var(--aisle);color:var(--ink);font:700 1.1rem var(--f-body);cursor:pointer;line-height:1}
+.stp:hover:not(:disabled),.stp:focus-visible{border-color:var(--accent);outline:none}
+.stp:disabled{opacity:.4;cursor:not-allowed}
+.stepper input[type="range"]{flex:1;min-width:0;accent-color:var(--accent)}
+.fout{font-family:var(--f-display);font-weight:700;font-size:1.7rem;min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
+.hint.warn{color:var(--mid)}
+.seg span small{display:block;font-size:.64rem;font-weight:400;opacity:.85;font-family:var(--f-mono)}
+.bm{height:8px;border-radius:999px;background:var(--aisle);border:1px solid var(--line);overflow:hidden}
+.bm span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .2s ease}
+.best{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--good-soft);color:var(--ink);border-radius:10px;padding:12px 16px;font-size:.9rem}
+.best.at{background:var(--accent-soft)}
+.best b{color:var(--good)}
+.best.at b{color:var(--accent)}
+.best .btn{padding:6px 14px;font-size:.85rem}
+.stage{display:flex;flex-direction:column;gap:16px;min-width:0}
+.readout{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
+.readout .rl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:clamp(3rem,9vw,4.4rem);line-height:.95;color:var(--accent);font-variant-numeric:tabular-nums}
+.delta{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+.contrib{display:flex;flex-wrap:wrap;gap:6px}
+.contrib span{font-family:var(--f-mono);font-size:.74rem;padding:3px 9px;border-radius:999px;background:var(--aisle);border:1px solid var(--line)}
+.rr{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bunit{overflow-x:auto}
+.unit-inner{display:flex;flex-direction:column}
+.shelf-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.move{font:600 .72rem var(--f-body);border:1px solid var(--steel-hi);background:var(--panel);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+.move:hover,.move:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+.bunit .product{cursor:default}
+.bunit .product:hover{transform:none}
+.pkg.mine{box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),0 0 0 2px var(--accent)}
+.you{font-family:var(--f-mono);font-size:.58rem;background:var(--accent);color:var(--panel);padding:0 4px;border-radius:2px;align-self:flex-start}
+.cut{font-family:var(--f-mono);font-size:.58rem;color:var(--tag-cut)}
+.gain{font-family:var(--f-mono);font-size:.58rem;color:var(--tag-gain)}
+.trade{font-size:.84rem;color:var(--muted)}
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+.whatif table{min-width:0}
+.whatif td,.whatif th{text-align:center}
+.cellbtn{all:unset;cursor:pointer;display:block;padding:8px 4px;border-radius:6px;text-align:center;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.85rem}
+.cellbtn:hover,.cellbtn:focus-visible{background:var(--accent-soft)}
+.cellbtn.cur{background:var(--accent);color:var(--panel)}
+.cellbtn small{display:block;font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--good)}
+.cellbtn.cur small{color:var(--panel)}
+footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:75ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Three-probability readout */
+.probs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.probs{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile.key{border:2px solid var(--accent)}
+.tile .tl{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tile .tn2{font-size:.82rem;color:var(--muted)}
+.tile .pv{font-family:var(--f-display);font-weight:700;font-size:clamp(2.2rem,6vw,3rem);line-height:1;font-variant-numeric:tabular-nums}
+.tile.key .pv{color:var(--accent)}
+.tile .lg{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tile .dl{font-family:var(--f-mono);font-size:.74rem;color:var(--muted);min-height:1.1em}
+.tile .dl.up{color:var(--good)} .tile .dl.down{color:var(--bad)}
+.seg input:disabled+span{opacity:.35;cursor:not-allowed}
+/* 4 x 4 shelf grid: 4 shelves, 4 columns; each cell holds one package (4 facings) */
+.bunit .shelf,.bunit .rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.bunit .shelf{background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--steel) calc(25% - 1px) 25%);background-size:100% 100%;padding-bottom:0}
+.bunit .facings{gap:0}
+.bunit .pkg{aspect-ratio:auto;height:clamp(78px,15vw,120px);margin:0 6px}
+.bunit .tag{margin:0 3px}
+.bunit .tag .gone{font-family:var(--f-mono);font-size:.6rem;color:var(--bad)}
+.oneliner{background:var(--mid-soft);border-radius:8px;padding:10px 14px;font-size:.88rem}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Point-of-purchase experiment · noticing → choosing</span>
+    <h1>The Snack Shelf Test</h1>
+    <p class="lede">Put your own snack on a 4-shelf display, then change its market share, facings and shelf. The app works out the chance a shopper notices it, the chance they choose it, and the chance they choose it once they've noticed it, using the rates printed in a 2009 eye-tracking study of 384 shoppers.</p>
+    <div class="vars" aria-label="The three variables"><span>Market share</span><span>Facings</span><span>Shelf</span></div>
+  </header>
+
+  <div class="mode" id="builder">
+    <div class="builder">
+      <form class="controls" id="bform" autocomplete="off">
+        <div class="ctl"><label class="lab" for="bName">Product name</label>
+          <input class="field" id="bName" type="text" maxlength="22" value="Crunch Bites"></div>
+        <div class="ctl"><label class="lab" for="bArt">Snack type</label>
+          <select class="field" id="bArt">
+            <option value="🥔">Potato chips</option><option value="🔺">Tortilla chips</option><option value="🍪">Cookies</option>
+            <option value="🧀">Cheese crackers</option><option value="🍿">Popcorn</option><option value="🥨">Pretzels</option><option value="🥕">Veggie crisps</option>
+          </select></div>
+        <fieldset class="ctl"><legend class="lab">Package color</legend>
+          <div class="swatches">
+            <label><input type="radio" name="bColor" id="col1" value="#7b3fa0" checked><span style="background:#7b3fa0"></span></label>
+            <label><input type="radio" name="bColor" id="col2" value="#0f8a6c"><span style="background:#0f8a6c"></span></label>
+            <label><input type="radio" name="bColor" id="col3" value="#d1495b"><span style="background:#d1495b"></span></label>
+            <label><input type="radio" name="bColor" id="col4" value="#2f5fb3"><span style="background:#2f5fb3"></span></label>
+            <label><input type="radio" name="bColor" id="col5" value="#e08a00"><span style="background:#e08a00"></span></label>
+            <label><input type="radio" name="bColor" id="col6" value="#222222"><span style="background:#222222"></span></label>
+          </div></fieldset>
+        <fieldset class="ctl"><legend class="lab">Market share</legend>
+          <div class="seg">
+            <label><input type="radio" name="bBrand" id="brHigh" value="high"><span>High<small>name brand</small></span></label>
+            <label><input type="radio" name="bBrand" id="brLow" value="low" checked><span>Low<small>store / new</small></span></label>
+          </div></fieldset>
+        <fieldset class="ctl"><legend class="lab">Facings</legend>
+          <div class="seg">
+            <label><input type="radio" name="bFace" id="fc4" value="4"><span>4<small>1 package</small></span></label>
+            <label><input type="radio" name="bFace" id="fc8" value="8"><span>8<small>2 packages</small></span></label>
+            <label><input type="radio" name="bFace" id="fc12" value="12" checked><span>12<small>3 packages</small></span></label>
+          </div>
+          <span class="hint">Each package is 4 facings and fills one cell of the grid. The study tested 4, 8 and 12.</span></fieldset>
+        <fieldset class="ctl"><legend class="lab">Shelf</legend>
+          <div class="seg">
+            <label><input type="radio" name="bShelf" id="sh1" value="1"><span>1<small>top</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh2" value="2"><span>2<small>middle</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh3" value="3"><span>3<small>middle</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh4" value="4" checked><span>4<small>bottom</small></span></label>
+          </div></fieldset>
+      </form>
+
+      <div class="stage">
+        <div class="probs" aria-live="polite">
+          <div class="tile"><span class="tl">Step 1 · Noticed</span><span class="tn2">P(N): chance a shopper looks at it</span><span class="pv" id="vN">0</span><span class="lg" id="lN"></span><span class="dl" id="dN"></span></div>
+          <div class="tile"><span class="tl">Step 2 · Chosen</span><span class="tn2">P(C): chance a shopper picks it</span><span class="pv" id="vC">0</span><span class="lg" id="lC"></span><span class="dl" id="dC"></span></div>
+          <div class="tile key"><span class="tl">Step 3 · Chosen if noticed</span><span class="tn2">P(C | N) = P(C) ÷ P(N)</span><span class="pv" id="vCN">0</span><span class="lg" id="lCN"></span><span class="dl" id="dCN"></span></div>
+        </div>
+        <section class="unit bunit" id="bunit" aria-label="Shelf with your product"></section>
+        <p class="trade" id="bTrade"></p>
+        <section class="panel why" id="bWhy" aria-live="polite"></section>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <p>Source: Chandon, Hutchinson, Bradlow &amp; Young (2009), "Does In-Store Marketing Work? Effects of the Number and Position of Shelf Facings on Brand Attention and Evaluation at the Point of Purchase," <i>Journal of Marketing</i> 73 (November), 1–17.</p>
+    <p>Every constant comes from a rate printed in the article. Noticing: 60%, 76%, 82% at 4, 8, 12 facings (p. 9), top two vs bottom two shelves 74% vs 70%, middle two vs outer shelves 80% vs 64% (p. 10). Choice: low-share brands 1.9% → 3.0% and high-share brands 13.4% → 14.7% from 4 to 12 facings (p. 11), top two vs bottom two shelves 8.8% vs 7.9% (p. 10). The 8-facing choice odds are the geometric mean of the 4- and 12-facing odds, which is our assumption. The choice model has no middle-vs-outer term. Name brands stand in for high-share brands and store brands for low-share brands. Competitors are shown for context: each product's probabilities are computed on their own. Name brands are real and unaffiliated with this page. Prices are illustrative.</p>
+  </footer>
+</div>
+
+<script>
+/* ---------- Model constants (all from the paper's printed rates) ---------- */
+const NOTICE_BASE_ODDS={4:.60/.40, 8:.76/.24, 12:.82/.18};          // p. 9
+const OR_N_TOP=(.74/.26)/(.70/.30);                                   // p. 10, top two vs bottom two shelves = 1.220
+const OR_N_MID=(.80/.20)/(.64/.36);                                   // p. 10, middle two vs outer shelves = 2.250
+const CHOICE_BASE_ODDS={low:{4:.019/.981,12:.030/.970},high:{4:.134/.866,12:.147/.853}};  // p. 11
+for(const s of ["low","high"]) CHOICE_BASE_ODDS[s][8]=Math.sqrt(CHOICE_BASE_ODDS[s][4]*CHOICE_BASE_ODDS[s][12]); // our assumption
+const OR_C_TOP=(.088/.912)/(.079/.921);                               // p. 10, top two vs bottom two shelves = 1.125
+const RATE_TXT={N:{4:".60",8:".76",12:".82"},C:{low:{4:".019",12:".030"},high:{4:".134",12:".147"}}};
+
+const topOf=sh=>sh<=2?1:-1;            // +1 for shelves 1–2, −1 for shelves 3–4
+const midOf=sh=>(sh===2||sh===3)?1:-1; // +1 for shelves 2–3, −1 for shelves 1 and 4
+const logistic=l=>Math.exp(l)/(1+Math.exp(l));
+function calc(share,facings,shelf){
+  const top=topOf(shelf), mid=midOf(shelf);
+  const nBase=Math.log(NOTICE_BASE_ODDS[facings]), nTop=top*.5*Math.log(OR_N_TOP), nMid=mid*.5*Math.log(OR_N_MID);
+  const logitN=nBase+nTop+nMid, PN=logistic(logitN);
+  const cBase=Math.log(CHOICE_BASE_ODDS[share][facings]), cTop=top*.5*Math.log(OR_C_TOP);
+  const logitC=cBase+cTop, PC=logistic(logitC);
+  return {top,mid,nBase,nTop,nMid,logitN,PN,cBase,cTop,logitC,PC,PCN:PC/PN};
+}
+
+/* ---------- Products ---------- */
+const SNACKS = [
+  {id:"chips",  brand:"Lay's",     name:"Classic Potato Chips",       type:"Potato Chips",     art:"🥔", bg:"#f6c400", fg:"#c8102e", share:"high", price:4.29},
+  {id:"tort",   brand:"Doritos",   name:"Nacho Cheese",               type:"Nacho Tortilla Chips", art:"🔺", bg:"#d52b1e", fg:"#ffffff", share:"high", price:4.99},
+  {id:"cookie", brand:"Oreo",      name:"Chocolate Sandwich Cookies", type:"Sandwich Cookies", art:"🍪", bg:"#0057a8", fg:"#ffffff", share:"high", price:4.49},
+  {id:"cheese", brand:"Cheez-It",  name:"Original Crackers",          type:"Cheese Crackers",  art:"🧀", bg:"#e4002b", fg:"#ffd200", share:"high", price:4.19},
+  {id:"corn",   brand:"Smartfood", name:"White Cheddar Popcorn",      type:"Cheddar Popcorn",  art:"🍿", bg:"#1b1b1b", fg:"#ffd400", share:"high", price:4.39},
+  {id:"pretz",  brand:"Snyder's",  name:"Mini Pretzels",              type:"Mini Pretzels",    art:"🥨", bg:"#f39200", fg:"#14284b", share:"high", price:3.69},
+];
+const GENERIC_PRICE={chips:2.49,tort:2.79,cookie:2.69,cheese:2.59,corn:2.49,pretz:2.19};
+const ITEMS=SNACKS.flatMap(s=>[s,{id:"g-"+s.id,brand:"Store Brand",name:s.type,type:s.type,art:s.art,bg:"#f3f1ea",fg:"#1a1a1a",share:"low",generic:true,price:GENERIC_PRICE[s.id]}]);
+const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const SHELVES=[1,2,3,4].map(n=>({key:n,label:`Shelf ${n}`+(n===1?" (top)":n===4?" (bottom)":"")}));
+const SH=n=>SHELVES[n-1];
+// 4 x 4 grid: 4 shelves, each with 4 columns. One cell = one package = 4 facings.
+// 12 competitors, 6 name brands + 6 store brands, filling all 16 cells.
+const COLS=4;
+const COMP={
+  1:[{ref:"cookie",f:2},{ref:"g-cookie",f:1},{ref:"corn",f:1}],
+  2:[{ref:"chips",f:2},{ref:"g-chips",f:1},{ref:"tort",f:1}],
+  3:[{ref:"cheese",f:2},{ref:"g-cheese",f:1},{ref:"g-tort",f:1}],
+  4:[{ref:"pretz",f:2},{ref:"g-pretz",f:1},{ref:"g-corn",f:1}],
+};
+const bState={name:"Crunch Bites",art:"🥔",color:"#7b3fa0",brand:"low",facings:12,shelf:4};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const myName=st=>(st.name||"").trim()||"Your snack";
+const full=p=>p.generic?`Store Brand ${p.name}`:`${p.brand} ${p.name}`;
+const pkgs=f=>f/4;
+const SHARE_TXT={high:"High share (name brand)",low:"Low share (store / new)"};
+const logoOK={};
+SNACKS.forEach(s=>{const im=new Image();im.onload=()=>{logoOK[s.id]=true;bUpdate(true)};im.src=`logos/${s.id}.png`});
+function pkgHTML(p){
+  if(p.generic) return `<div class="pkg generic" style="background:${p.bg};color:${p.fg}"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${p.type}</span></div>`;
+  const mark=logoOK[p.id]?`<img class="logo" src="logos/${p.id}.png" alt="">`:`<span class="bn">${p.brand}</span>`;
+  return `<div class="pkg" style="background:${p.bg};color:${p.fg}">${mark}<span class="art" aria-hidden="true">${p.art}</span></div>`;
+}
+
+/* ---------- Formatting the log-odds sums like the slides ---------- */
+const f3=n=>n.toFixed(3);
+const oddsTxt=p=>`${+(p*100).toFixed(1)}% ÷ ${+(100-p*100).toFixed(1)}%`;
+const pct=(p,dp)=>(p*100).toFixed(dp)+"%";
+const PN_=p=>pct(p,1), PC_=p=>pct(p,2), PCN_=p=>pct(p,1);
+const signed=(n,first)=>first?(n<0?"−":"")+f3(Math.abs(n)):(n<0?" − ":" + ")+f3(Math.abs(n));
+function sumLine(terms,total,prob,dp){return terms.map((t,i)=>signed(t,i===0)).join("")+` = ${(total<0?"−":"")+f3(Math.abs(total))} → ${pct(prob,dp)}`;}
+const lineN=r=>sumLine([r.nBase,r.nTop,r.nMid],r.logitN,r.PN,1);
+const lineC=r=>sumLine([r.cBase,r.cTop],r.logitC,r.PC,2);
+
+/* ---------- Shelf layout (visual only; each product's math is independent) ---------- */
+function bLayout(st){
+  return SHELVES.map(sh=>{
+    let items=COMP[sh.key].map(c=>({...ITEM_BY_ID[c.ref],pk:c.f,base:c.f}));
+    const bumped=[];
+    if(sh.key===st.shelf){
+      const mine=pkgs(st.facings);
+      let over=items.reduce((a,p)=>a+p.pk,0)+mine-COLS;
+      // First shrink the widest competitors to one cell, then bump the last ones off the shelf.
+      while(over>0){const w=items.reduce((b,p)=>p.pk>b.pk?p:b,items[0]);if(w.pk<=1)break;w.pk--;over--;}
+      while(over>0){bumped.unshift(items.pop());over--;}
+      items.splice(Math.min(1,items.length),0,{id:"mine",mine:true,brand:myName(st),art:st.art,bg:st.color,pk:mine,base:mine,share:st.brand});
+    }
+    return {sh,items,bumped,total:COLS};
+  });
+}
+
+/* ---------- Why panel ---------- */
+const ONE_LINER="Placement gets more people to look, but the extra lookers are less likely to buy, so the chance of buying given you noticed goes down.";
+let prevSnap=null;
+function arrow(a,b,dp){const d=b-a;if(Math.abs(d)<1e-12)return `<span>${a.toFixed(dp)} (no change)</span>`;return `${a.toFixed(dp)} → ${b.toFixed(dp)} <b class="${d>0?"up":"down"}">(${d>0?"+":"−"}${Math.abs(d).toFixed(dp)})</b>`;}
+function arrowP(a,b,dp){const A=(a*100).toFixed(dp),B=(b*100).toFixed(dp),d=+B-+A;if(Math.abs(d)<1e-9)return `<span>${A}% (no change)</span>`;return `${A}% → ${B}% <b class="${d>0?"up":"down"}">(${d>0?"+":"−"}${Math.abs(d).toFixed(dp)} pts)</b>`;}
+function whyHTML(prev,cur){
+  const a=prev.st,b=bState,r0=prev.r,r1=cur;
+  const changed=[];
+  if(a.brand!==b.brand) changed.push(`Market share: ${SHARE_TXT[a.brand]} → ${SHARE_TXT[b.brand]}`);
+  if(a.facings!==b.facings) changed.push(`Facings: ${a.facings} → ${b.facings}`);
+  if(a.shelf!==b.shelf) changed.push(`Shelf: ${a.shelf} → ${b.shelf}`);
+  if(!changed.length){
+    const msg=`Name, snack type and package color weren't measured in the study, so nothing changes. Only market share, facings and shelf enter the math.`;
+    return `<h3>Why nothing changed</h3><p class="note">${msg}</p>`;
+  }
+  const nTerms=[], cTerms=[];
+  if(a.facings!==b.facings){nTerms.push(`Base noticing odds: ln(${oddsTxt(+RATE_TXT.N[a.facings])}) → ln(${oddsTxt(+RATE_TXT.N[b.facings])}): ${arrow(r0.nBase,r1.nBase,3)}`);}
+  if(r0.top!==r1.top){nTerms.push(`Top vs bottom: ${r1.top>0?"+":"−"}½ ln(1.220): ${arrow(r0.nTop,r1.nTop,3)}`);cTerms.push(`Top vs bottom: ${r1.top>0?"+":"−"}½ ln(1.125): ${arrow(r0.cTop,r1.cTop,3)}`);}
+  if(r0.mid!==r1.mid){nTerms.push(`Middle vs outer: ${r1.mid>0?"+":"−"}½ ln(2.250): ${arrow(r0.nMid,r1.nMid,3)}`);cTerms.push(`Middle vs outer: no term in the choice model, so no change`);}
+  if(a.facings!==b.facings||a.brand!==b.brand){cTerms.unshift(`Base choice odds (${b.brand} share, ${b.facings} facings): ${arrow(r0.cBase,r1.cBase,3)}`);}
+  const li=(h,body)=>`<li><span class="wh">${h}</span><span class="wb">${body}</span></li>`;
+  const placementOnly=a.brand===b.brand&&(r1.PN>r0.PN)&&(r1.PCN<r0.PCN);
+  const ratio=r1.PCN/r0.PCN;
+  return `<h3>Why P(C | N) went from ${PCN_(r0.PCN)} to ${PCN_(r1.PCN)}</h3>
+    <ol>
+      ${li("What you changed",changed.join(" · "))}
+      ${li(`Step 1 · Noticing: P(N) ${arrowP(r0.PN,r1.PN,1)}`,(nTerms.length?nTerms.map(t=>`<div class="term">${t}</div>`).join(""):"No noticing term changed.")+`<div class="term">${lineN(r1)}</div>`)}
+      ${li(`Step 2 · Choice: P(C) ${arrowP(r0.PC,r1.PC,2)}`,(cTerms.length?cTerms.map(t=>`<div class="term">${t}</div>`).join(""):"No choice term changed.")+`<div class="term">${lineC(r1)}</div>`)}
+      ${li(`Step 3 · Divide: P(C | N) ${arrowP(r0.PCN,r1.PCN,1)}`,`${PC_(r1.PC)} ÷ ${PN_(r1.PN)} = ${PCN_(r1.PCN)}. That's ×${ratio.toFixed(2)} from before.`+(placementOnly?`<div class="oneliner">${ONE_LINER}</div>`:"")+(a.brand!==b.brand?`<div class="term">Market share is the change that moves P(C | N) the most, about 5×. Shelf and facings only move it a little.</div>`:""))}
+    </ol>`;
+}
+function whyStartHTML(r){
+  const li=(h,body)=>`<li><span class="wh">${h}</span><span class="wb">${body}</span></li>`;
+  return `<h3>Why P(C | N) is ${PCN_(r.PCN)}</h3>
+    <ol>
+      ${li(`Step 1 · Add the noticing log-odds → P(N) = ${PN_(r.PN)}`,`<div class="term">${lineN(r)}<em>Base odds for ${bState.facings} facings, then ±½ ln(1.220) for top vs bottom and ±½ ln(2.250) for middle vs outer.</em></div>`)}
+      ${li(`Step 2 · Add the choice log-odds → P(C) = ${PC_(r.PC)}`,`<div class="term">${lineC(r)}<em>Base odds for a ${bState.brand}-share brand at ${bState.facings} facings, then ±½ ln(1.125) for top vs bottom.</em></div>`)}
+      ${li(`Step 3 · Divide → P(C | N) = ${PCN_(r.PCN)}`,`${PC_(r.PC)} ÷ ${PN_(r.PN)} = ${PCN_(r.PCN)}. Change any variable on the left and this panel explains why the numbers moved.`)}
+    </ol>`;
+}
+
+/* ---------- Main update ---------- */
+function setDelta(id,a,b,dp){const el=$(id);if(a===null||Math.abs(b-a)<1e-12){el.className="dl";el.textContent=a===null?"":"no change";return;}const d=b-a;el.className="dl "+(d>0?"up":"down");el.textContent=`${d>0?"▲ +":"▼ −"}${(Math.abs(d)*100).toFixed(dp)} pts`;}
+function bUpdate(quiet){
+  const r=calc(bState.brand,bState.facings,bState.shelf);
+  if(!quiet||!prevSnap) $("#bWhy").innerHTML=prevSnap?whyHTML(prevSnap,r):whyStartHTML(r);
+  // Readout tiles
+  $("#vN").textContent=PN_(r.PN); $("#vC").textContent=PC_(r.PC); $("#vCN").textContent=PCN_(r.PCN);
+  $("#lN").textContent=lineN(r); $("#lC").textContent=lineC(r); $("#lCN").textContent=`${PC_(r.PC)} ÷ ${PN_(r.PN)} = ${PCN_(r.PCN)}`;
+  if(!quiet){const p=prevSnap&&prevSnap.r;setDelta("#dN",p?p.PN:null,r.PN,1);setDelta("#dC",p?p.PC:null,r.PC,2);setDelta("#dCN",p?p.PCN:null,r.PCN,1);}
+  prevSnap={st:{...bState},r};
+  // Shelf
+  const L=bLayout(bState), unit=$("#bunit"); unit.innerHTML="";
+  const inner=document.createElement("div"); inner.className="unit-inner"; inner.style.minWidth=`${COLS*70}px`; unit.appendChild(inner);
+  L.forEach(({sh,items,total})=>{
+    const row=document.createElement("div"); row.className="shelf-row";
+    const here=sh.key===bState.shelf;
+    row.innerHTML=`<div class="shelf-head"><span class="shelf-label">${sh.label}</span>${here?"":`<button class="move" type="button" data-move="${sh.key}">Move here</button>`}</div>`;
+    const shelf=document.createElement("div"); shelf.className="shelf";
+    const rail=document.createElement("div"); rail.className="rail";
+    
+    items.forEach(p=>{
+      const d=document.createElement("div"); d.className="product"; d.style.gridColumn=`span ${p.pk}`;
+      const pk=p.mine?`<div class="pkg mine" style="background:${p.bg};color:#fff"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${esc(p.brand)}</span></div>`:pkgHTML(p);
+      d.innerHTML=`<div class="facings">${Array.from({length:p.pk},()=>pk).join("")}</div>`;
+      d.setAttribute("aria-label",`${p.mine?esc(myName(bState))+", your product":full(p)}, ${p.pk*4} facings`);
+      shelf.appendChild(d);
+      const t=document.createElement("div"); t.className="tag"; t.style.gridColumn=`span ${p.pk}`; t.setAttribute("aria-hidden","true");
+      t.innerHTML=p.mine?`<span class="you">YOU</span><span class="tn">${esc(p.brand)}</span>`
+        :`<span class="tn">${full(p)}</span>${p.pk<p.base?`<span class="cut">−${(p.base-p.pk)*4} facings</span>`:`<span class="tp">$${p.price.toFixed(2)}</span>`}`;
+      rail.appendChild(t);
+    });
+    row.appendChild(shelf); row.appendChild(rail); inner.appendChild(row);
+  });
+  unit.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>{bState.shelf=+b.dataset.move;syncForm();bUpdate()}));
+  const cur=L[bState.shelf-1], cuts=cur.items.filter(p=>!p.mine&&p.pk<p.base);
+  const parts=[...cuts.map(p=>`${full(p)} shrank ${p.base*4}→${p.pk*4} facings`),...cur.bumped.map(p=>`${full(p)} was bumped off the shelf`)];
+  $("#bTrade").textContent=`The shelf is a 4 × 4 grid: 4 shelves, 4 columns, and each cell holds one package (4 facings). Your ${bState.facings} facings fill ${pkgs(bState.facings)} of the 4 cells on shelf ${bState.shelf}`+(parts.length?`, so ${parts.join(", ")}.`:".")+" Competitors are shown for context. In this model each product's probabilities are worked out on their own, so they don't change yours.";
+}
+function syncForm(){
+  if($("#bName").value!==bState.name) $("#bName").value=bState.name;
+  if($("#bArt").value!==bState.art) $("#bArt").value=bState.art;
+  document.querySelectorAll('[name="bColor"]').forEach(i=>i.checked=i.value===bState.color);
+  document.querySelectorAll('[name="bBrand"]').forEach(i=>i.checked=i.value===bState.brand);
+  document.querySelectorAll('[name="bShelf"]').forEach(i=>i.checked=+i.value===bState.shelf);
+  document.querySelectorAll('[name="bFace"]').forEach(i=>i.checked=+i.value===bState.facings);
+}
+$("#bform").addEventListener("submit",e=>e.preventDefault());
+$("#bform").addEventListener("input",e=>{
+  const el=e.target;
+  if(el.id==="bName") bState.name=el.value;
+  else if(el.id==="bArt") bState.art=el.value;
+  else if(el.name==="bColor") bState.color=el.value;
+  else if(el.name==="bBrand") bState.brand=el.value;
+  else if(el.name==="bFace") bState.facings=+el.value;
+  else if(el.name==="bShelf") bState.shelf=+el.value;
+  syncForm(); bUpdate();
+});
+syncForm(); bUpdate();
+</script>
