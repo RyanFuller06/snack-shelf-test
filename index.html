@@ -1,10 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>The Snack Shelf Test</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>The Snack Shelf Test</title><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>The Snack Shelf Test</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -189,7 +183,6 @@ header{display:flex;flex-direction:column;gap:10px}
 .fout{font-family:var(--f-display);font-weight:700;font-size:1.7rem;min-width:1.3em;text-align:center;font-variant-numeric:tabular-nums}
 .hint.warn{color:var(--mid)}
 .seg span small{display:block;font-size:.64rem;font-weight:400;opacity:.85;font-family:var(--f-mono)}
-.budget{display:flex;flex-direction:column;gap:4px;min-width:200px}
 .bm{height:8px;border-radius:999px;background:var(--aisle);border:1px solid var(--line);overflow:hidden}
 .bm span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .2s ease}
 .best{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--good-soft);color:var(--ink);border-radius:10px;padding:12px 16px;font-size:.9rem}
@@ -229,17 +222,37 @@ header{display:flex;flex-direction:column;gap:10px}
 .cellbtn.cur small{color:var(--panel)}
 footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:75ch}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
+
+/* Three-probability readout */
+.probs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.probs{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile.key{border:2px solid var(--accent)}
+.tile .tl{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tile .tn2{font-size:.82rem;color:var(--muted)}
+.tile .pv{font-family:var(--f-display);font-weight:700;font-size:clamp(2.2rem,6vw,3rem);line-height:1;font-variant-numeric:tabular-nums}
+.tile.key .pv{color:var(--accent)}
+.tile .lg{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tile .dl{font-family:var(--f-mono);font-size:.74rem;color:var(--muted);min-height:1.1em}
+.tile .dl.up{color:var(--good)} .tile .dl.down{color:var(--bad)}
+.seg input:disabled+span{opacity:.35;cursor:not-allowed}
+/* 4 x 4 shelf grid: 4 shelves, 4 columns; each cell holds one package (4 facings) */
+.bunit .shelf,.bunit .rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.bunit .shelf{background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--steel) calc(25% - 1px) 25%);background-size:100% 100%;padding-bottom:0}
+.bunit .facings{gap:0}
+.bunit .pkg{aspect-ratio:auto;height:clamp(78px,15vw,120px);margin:0 6px}
+.bunit .tag{margin:0 3px}
+.bunit .tag .gone{font-family:var(--f-mono);font-size:.6rem;color:var(--bad)}
+.oneliner{background:var(--mid-soft);border-radius:8px;padding:10px 14px;font-size:.88rem}
+</style></head><body>
+
 <div class="wrap">
   <header>
-    <span class="eyebrow">Point-of-purchase experiment · 12 snacks · 3 shelves</span>
+    <span class="eyebrow">Point-of-purchase experiment · noticing → choosing</span>
     <h1>The Snack Shelf Test</h1>
-    <p class="lede">Put your own snack on a shelf next to real competitors, then change its shelf, facings and branding to watch its odds of being chosen move. The math comes from a 2009 eye-tracking study of 384 shoppers.</p>
-    <div class="vars" aria-label="The three variables"><span>Shelf positioning</span><span>Facings</span><span>Branding</span></div>
+    <p class="lede">Put your own snack on a 4-shelf display, then change its market share, facings and shelf. The app works out the chance a shopper notices it, the chance they choose it, and the chance they choose it once they've noticed it, using the rates printed in a 2009 eye-tracking study of 384 shoppers.</p>
+    <div class="vars" aria-label="The three variables"><span>Market share</span><span>Facings</span><span>Shelf</span></div>
   </header>
-
 
   <div class="mode" id="builder">
     <div class="builder">
@@ -252,7 +265,7 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
             <option value="🧀">Cheese crackers</option><option value="🍿">Popcorn</option><option value="🥨">Pretzels</option><option value="🥕">Veggie crisps</option>
           </select></div>
         <fieldset class="ctl"><legend class="lab">Package color</legend>
-          <div class="swatches" id="bColor">
+          <div class="swatches">
             <label><input type="radio" name="bColor" id="col1" value="#7b3fa0" checked><span style="background:#7b3fa0"></span></label>
             <label><input type="radio" name="bColor" id="col2" value="#0f8a6c"><span style="background:#0f8a6c"></span></label>
             <label><input type="radio" name="bColor" id="col3" value="#d1495b"><span style="background:#d1495b"></span></label>
@@ -260,41 +273,32 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
             <label><input type="radio" name="bColor" id="col5" value="#e08a00"><span style="background:#e08a00"></span></label>
             <label><input type="radio" name="bColor" id="col6" value="#222222"><span style="background:#222222"></span></label>
           </div></fieldset>
-        <fieldset class="ctl"><legend class="lab">Branding</legend>
+        <fieldset class="ctl"><legend class="lab">Market share</legend>
           <div class="seg">
-            <label><input type="radio" name="bBrand" id="brHigh" value="high"><span>Name brand</span></label>
-            <label><input type="radio" name="bBrand" id="brLow" value="low" checked><span>Store / new</span></label>
-          </div>
-          <span class="hint">Name brand = well known, high market share. Store / new = low share, like the study's unknown brands.</span></fieldset>
-        <div class="ctl"><label class="lab" for="bBudget">Slotting budget</label>
-          <select class="field" id="bBudget">
-            <option value="3000">$3,000</option><option value="6000" selected>$6,000</option><option value="10000">$10,000</option>
-          </select>
-          <span class="hint">What you can pay the store for shelf space. Fees are per facing and differ by shelf. They are illustrative and not from the study.</span></div>
+            <label><input type="radio" name="bBrand" id="brHigh" value="high"><span>High<small>name brand</small></span></label>
+            <label><input type="radio" name="bBrand" id="brLow" value="low" checked><span>Low<small>store / new</small></span></label>
+          </div></fieldset>
         <fieldset class="ctl"><legend class="lab">Facings</legend>
-          <div class="stepper">
-            <button type="button" class="stp" id="fMinus" aria-label="Fewer facings">−</button>
-            <input type="range" id="bFace" min="1" max="4" step="1" value="1" aria-label="Number of facings">
-            <button type="button" class="stp" id="fPlus" aria-label="More facings">+</button>
-            <output class="fout" id="fOut" for="bFace">1</output>
+          <div class="seg">
+            <label><input type="radio" name="bFace" id="fc4" value="4"><span>4<small>1 package</small></span></label>
+            <label><input type="radio" name="bFace" id="fc8" value="8"><span>8<small>2 packages</small></span></label>
+            <label><input type="radio" name="bFace" id="fc12" value="12" checked><span>12<small>3 packages</small></span></label>
           </div>
-          <span class="hint" id="fHint"></span>
-          <span class="hint warn" id="fWarn" hidden>Past 3 packages, extra facings don't raise your score, because the study's largest display was 12 facings. They still take space from competitors.</span></fieldset>
+          <span class="hint">Each package is 4 facings and fills one cell of the grid. The study tested 4, 8 and 12.</span></fieldset>
         <fieldset class="ctl"><legend class="lab">Shelf</legend>
           <div class="seg">
-            <label><input type="radio" name="bShelf" id="sh-top" value="top"><span>Top<small>$2,000 / facing</small></span></label>
-            <label><input type="radio" name="bShelf" id="sh-middle" value="middle" checked><span>Middle<small>$2,500 / facing</small></span></label>
-            <label><input type="radio" name="bShelf" id="sh-bottom" value="bottom"><span>Bottom<small>$1,000 / facing</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh1" value="1"><span>1<small>top</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh2" value="2"><span>2<small>middle</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh3" value="3"><span>3<small>middle</small></span></label>
+            <label><input type="radio" name="bShelf" id="sh4" value="4" checked><span>4<small>bottom</small></span></label>
           </div></fieldset>
       </form>
 
       <div class="stage">
-        <div class="readout" aria-live="polite">
-          <div class="rl"><span class="eyebrow" id="rLabel">Chance a shopper picks your snack</span>
-            <span class="pnum" id="rNum">0%</span>
-            <span class="delta" id="rDelta">Change a variable to see the odds move</span></div>
-          <div class="rr"><span class="tally" id="rRank"></span><div class="contrib" id="rContrib"></div>
-            <div class="budget"><div class="bm" aria-hidden="true"><span id="bmFill"></span></div><span class="tally" id="bSpend"></span></div></div>
+        <div class="probs" aria-live="polite">
+          <div class="tile"><span class="tl">Step 1 · Noticed</span><span class="tn2">P(N): chance a shopper looks at it</span><span class="pv" id="vN">0</span><span class="lg" id="lN"></span><span class="dl" id="dN"></span></div>
+          <div class="tile"><span class="tl">Step 2 · Chosen</span><span class="tn2">P(C): chance a shopper picks it</span><span class="pv" id="vC">0</span><span class="lg" id="lC"></span><span class="dl" id="dC"></span></div>
+          <div class="tile key"><span class="tl">Step 3 · Chosen if noticed</span><span class="tn2">P(C | N) = P(C) ÷ P(N)</span><span class="pv" id="vCN">0</span><span class="lg" id="lCN"></span><span class="dl" id="dCN"></span></div>
         </div>
         <section class="unit bunit" id="bunit" aria-label="Shelf with your product"></section>
         <p class="trade" id="bTrade"></p>
@@ -302,23 +306,37 @@ footer{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap
       </div>
     </div>
 
-    <div class="panel">
-      <h3>All 12 products on this shelf</h3>
-      <p class="note">Predicted share of shoppers choosing each product. They always add up to 100%, so when your snack gains, competitors lose. The dashed line is an even split (8.3%).</p>
-      <div class="chart" id="bChart"></div>
-      <p class="note" id="bTotal"></p>
-    </div>
-
-    <div class="panel"><div class="math" id="bMath" style="border-top:0;padding-top:0"></div></div>
   </div>
 
   <footer>
     <p>Source: Chandon, Hutchinson, Bradlow &amp; Young (2009), "Does In-Store Marketing Work? Effects of the Number and Position of Shelf Facings on Brand Attention and Evaluation at the Point of Purchase," <i>Journal of Marketing</i> 73 (November), 1–17.</p>
-    <p>The study used bar soap and pain relievers on a 4-shelf display with 4, 8 or 12 facings per brand. Here, each package stands in for 4 of the study's facings (1, 2, 3 packages = 4, 8, 12 facings). Odds are built from choice rates the article reports: small brands 1.9% → 3.0% and big brands 13.4% → 14.7% going from 4 to 12 facings, and top shelf 8.8% vs bottom shelf 7.9%. The facings effect stops at 3 packages, the largest display the study tested. The study also kept total shelf space fixed. Extending the shelf to use a bigger budget goes beyond its design. The study's top, middle-two and bottom shelves map to this page's top, middle and bottom shelves. Name brands count as high-market-share brands. Store brands count as low-share brands, like the study's two unknown brands, which were priced as store brands. Name brands are real and unaffiliated with this page. Prices are approximate.</p>
+    <p>Every constant comes from a rate printed in the article. Noticing: 60%, 76%, 82% at 4, 8, 12 facings (p. 9), top two vs bottom two shelves 74% vs 70%, middle two vs outer shelves 80% vs 64% (p. 10). Choice: low-share brands 1.9% → 3.0% and high-share brands 13.4% → 14.7% from 4 to 12 facings (p. 11), top two vs bottom two shelves 8.8% vs 7.9% (p. 10). The 8-facing choice odds are the geometric mean of the 4- and 12-facing odds, which is our assumption. The choice model has no middle-vs-outer term. Name brands stand in for high-share brands and store brands for low-share brands. Competitors are shown for context: each product's probabilities are computed on their own. Name brands are real and unaffiliated with this page. Prices are illustrative.</p>
   </footer>
 </div>
 
 <script>
+/* ---------- Model constants (all from the paper's printed rates) ---------- */
+const NOTICE_BASE_ODDS={4:.60/.40, 8:.76/.24, 12:.82/.18};          // p. 9
+const OR_N_TOP=(.74/.26)/(.70/.30);                                   // p. 10, top two vs bottom two shelves = 1.220
+const OR_N_MID=(.80/.20)/(.64/.36);                                   // p. 10, middle two vs outer shelves = 2.250
+const CHOICE_BASE_ODDS={low:{4:.019/.981,12:.030/.970},high:{4:.134/.866,12:.147/.853}};  // p. 11
+for(const s of ["low","high"]) CHOICE_BASE_ODDS[s][8]=Math.sqrt(CHOICE_BASE_ODDS[s][4]*CHOICE_BASE_ODDS[s][12]); // our assumption
+const OR_C_TOP=(.088/.912)/(.079/.921);                               // p. 10, top two vs bottom two shelves = 1.125
+const RATE_TXT={N:{4:".60",8:".76",12:".82"},C:{low:{4:".019",12:".030"},high:{4:".134",12:".147"}}};
+
+const topOf=sh=>sh<=2?1:-1;            // +1 for shelves 1–2, −1 for shelves 3–4
+const midOf=sh=>(sh===2||sh===3)?1:-1; // +1 for shelves 2–3, −1 for shelves 1 and 4
+const logistic=l=>Math.exp(l)/(1+Math.exp(l));
+function calc(share,facings,shelf){
+  const top=topOf(shelf), mid=midOf(shelf);
+  const nBase=Math.log(NOTICE_BASE_ODDS[facings]), nTop=top*.5*Math.log(OR_N_TOP), nMid=mid*.5*Math.log(OR_N_MID);
+  const logitN=nBase+nTop+nMid, PN=logistic(logitN);
+  const cBase=Math.log(CHOICE_BASE_ODDS[share][facings]), cTop=top*.5*Math.log(OR_C_TOP);
+  const logitC=cBase+cTop, PC=logistic(logitC);
+  return {top,mid,nBase,nTop,nMid,logitN,PN,cBase,cTop,logitC,PC,PCN:PC/PN};
+}
+
+/* ---------- Products ---------- */
 const SNACKS = [
   {id:"chips",  brand:"Lay's",     name:"Classic Potato Chips",       type:"Potato Chips",     art:"🥔", bg:"#f6c400", fg:"#c8102e", share:"high", price:4.29},
   {id:"tort",   brand:"Doritos",   name:"Nacho Cheese",               type:"Nacho Tortilla Chips", art:"🔺", bg:"#d52b1e", fg:"#ffffff", share:"high", price:4.99},
@@ -328,262 +346,149 @@ const SNACKS = [
   {id:"pretz",  brand:"Snyder's",  name:"Mini Pretzels",              type:"Mini Pretzels",    art:"🥨", bg:"#f39200", fg:"#14284b", share:"high", price:3.69},
 ];
 const GENERIC_PRICE={chips:2.49,tort:2.79,cookie:2.69,cheese:2.59,corn:2.49,pretz:2.19};
-const ITEMS = SNACKS.flatMap(s=>[s,{id:"g-"+s.id,brand:"Store Brand",name:s.type,type:s.type,art:s.art,bg:"#f3f1ea",fg:"#1a1a1a",share:"low",generic:true,price:GENERIC_PRICE[s.id]}]);
-const SHELVES = [{key:"top",label:"Top shelf",TOP:.5,VC:-.5},{key:"middle",label:"Middle shelf",TOP:0,VC:.5},{key:"bottom",label:"Bottom shelf",TOP:-.5,VC:-.5}];
-// ---------- Model: every number is a choice rate reported in the article ----------
-// Branding + facings (p. 11): "increasing the number of facings from 4 to 12 increased choice ... from 1.9% to 3%
-// for low-market-share brands but ... from 13.4% to 14.7% for high-market-share brands."
-const RATE={high:{r4:13.4,r12:14.7},low:{r4:1.9,r12:3.0}};
-// Shelf (p. 10): top shelf chosen 8.8%, bottom shelf 7.9%. Middle shelves "slightly lower" than the end shelves;
-// with an overall average of 1 in 12 (8.33%) the middle works out to 8.32%.
-const AVG=100/12;
-const SHELF_RATE={top:8.8,bottom:7.9}; SHELF_RATE.middle=(4*AVG-SHELF_RATE.top-SHELF_RATE.bottom)/2;
-const FCAP=3;  // 3 packages = 12 facings, the largest display the study tested
+const ITEMS=SNACKS.flatMap(s=>[s,{id:"g-"+s.id,brand:"Store Brand",name:s.type,type:s.type,art:s.art,bg:"#f3f1ea",fg:"#1a1a1a",share:"low",generic:true,price:GENERIC_PRICE[s.id]}]);
+const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const SHELVES=[1,2,3,4].map(n=>({key:n,label:`Shelf ${n}`+(n===1?" (top)":n===4?" (bottom)":"")}));
+const SH=n=>SHELVES[n-1];
+// 4 x 4 grid: 4 shelves, each with 4 columns. One cell = one package = 4 facings.
+// 12 competitors, 6 name brands + 6 store brands, filling all 16 cells.
+const COLS=4;
+const COMP={
+  1:[{ref:"cookie",f:2},{ref:"g-cookie",f:1},{ref:"corn",f:1}],
+  2:[{ref:"chips",f:2},{ref:"g-chips",f:1},{ref:"tort",f:1}],
+  3:[{ref:"cheese",f:2},{ref:"g-cheese",f:1},{ref:"g-tort",f:1}],
+  4:[{ref:"pretz",f:2},{ref:"g-pretz",f:1},{ref:"g-corn",f:1}],
+};
+const bState={name:"Crunch Bites",art:"🥔",color:"#7b3fa0",brand:"low",facings:12,shelf:4};
 
 const $=s=>document.querySelector(s);
-
-// Optional logos: logos/<id>.png next to this page (e.g. logos/chips.png). Missing files fall back to the brand name.
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const myName=st=>(st.name||"").trim()||"Your snack";
+const full=p=>p.generic?`Store Brand ${p.name}`:`${p.brand} ${p.name}`;
+const pkgs=f=>f/4;
+const SHARE_TXT={high:"High share (name brand)",low:"Low share (store / new)"};
 const logoOK={};
 SNACKS.forEach(s=>{const im=new Image();im.onload=()=>{logoOK[s.id]=true;bUpdate(true)};im.src=`logos/${s.id}.png`});
-const full=p=>p.generic?`Store Brand ${p.name}`:`${p.brand} ${p.name}`;
 function pkgHTML(p){
   if(p.generic) return `<div class="pkg generic" style="background:${p.bg};color:${p.fg}"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${p.type}</span></div>`;
   const mark=logoOK[p.id]?`<img class="logo" src="logos/${p.id}.png" alt="">`:`<span class="bn">${p.brand}</span>`;
   return `<div class="pkg" style="background:${p.bg};color:${p.fg}">${mark}<span class="art" aria-hidden="true">${p.art}</span></div>`;
 }
-const num=(n,d=2)=>(n<0?"−":"")+Math.abs(n).toFixed(d);
-const sgn=(n,d=2)=>(n>0?"+":"")+num(n,d);
-function frac(x){
-  for(const [v,s] of [[.5,"+½"],[-.5,"−½"],[2/3,"+⅔"],[-1/3,"−⅓"],[.25,"+¼"],[-.25,"−¼"],[.75,"+¾"],[-.75,"−¾"],[1,"+1"],[-1,"−1"],[1.5,"+1½"],[0,"0"]]) if(Math.abs(x-v)<1e-9) return s;
-  return sgn(x,2);
-}
 
-/* ---------- Build-your-product mode ---------- */
-const ITEM_BY_ID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-// Fixed competitors. Each shelf holds 8 facings; your facings are taken from the widest neighbors.
-const COMP={
-  top:   [{ref:"cookie",f:3},{ref:"g-cookie",f:2},{ref:"corn",f:2},{ref:"g-pretz",f:1}],
-  middle:[{ref:"chips",f:3},{ref:"g-chips",f:2},{ref:"tort",f:2},{ref:"g-tort",f:1}],
-  bottom:[{ref:"cheese",f:3},{flex:true,f:3},{ref:"g-cheese",f:2}],
-};
-// Keep the shelf at 6 name brands + 6 store brands, like the study's half high-share / half low-share design.
-// The flex slot is Snyder's when your snack is a store brand, and a store brand when your snack is a name brand.
-const FLEX={low:"pretz",high:"g-corn"};
-const refOf=(c,st)=>c.flex?FLEX[st.brand]:c.ref;
-const bState={name:"Crunch Bites",art:"🥔",color:"#7b3fa0",brand:"low",facings:1,shelf:"middle",budget:6000};
-// Illustrative slotting fees per facing. Eye level (middle) costs most, as in many real stores.
-const FEE={top:2000,middle:2500,bottom:1000};
-const money=n=>"$"+n.toLocaleString("en-US");
-let lastP=null;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SH=k=>SHELVES.find(s=>s.key===k);
-// Weight = branding rate (at 2 packages) × facings multiplier × shelf multiplier.
-// Same multiplicative form as the paper's logit choice model; probability = weight ÷ sum of all 12 weights.
-function terms(sh,facings,share){
-  const R=RATE[share], k=Math.min(facings,FCAP);
-  const base=Math.sqrt(R.r4*R.r12);                 // rate at 2 packages (8 facings), halfway between 4 and 12
-  const faceMult=Math.pow(R.r12/R.r4,(k-2)/2);      // ×(r12/r4) per 2 packages, i.e. 4 → 12 facings
-  const shelfMult=SHELF_RATE[sh.key]/AVG;
-  const w=base*faceMult*shelfMult;
-  return {k,base,faceMult,shelfMult,w,u:Math.log(w)};
-}
-const CAP=8;
-const fitFor=k=>CAP-COMP[k].length;
-const affordFor=k=>Math.floor(bState.budget/FEE[k]);
-const maxFor=k=>Math.max(1,affordFor(k));
-function setShelf(k){bState.shelf=k;bState.facings=Math.min(bState.facings,maxFor(k));}
-const myName=st=>(st.name||"").trim()||"Your snack";
+/* ---------- Formatting the log-odds sums like the slides ---------- */
+const f3=n=>n.toFixed(3);
+const oddsTxt=p=>`${+(p*100).toFixed(1)}% ÷ ${+(100-p*100).toFixed(1)}%`;
+const pct=(p,dp)=>(p*100).toFixed(dp)+"%";
+const PN_=p=>pct(p,1), PC_=p=>pct(p,2), PCN_=p=>pct(p,1);
+const signed=(n,first)=>first?(n<0?"−":"")+f3(Math.abs(n)):(n<0?" − ":" + ")+f3(Math.abs(n));
+function sumLine(terms,total,prob,dp){return terms.map((t,i)=>signed(t,i===0)).join("")+` = ${(total<0?"−":"")+f3(Math.abs(total))} → ${pct(prob,dp)}`;}
+const lineN=r=>sumLine([r.nBase,r.nTop,r.nMid],r.logitN,r.PN,1);
+const lineC=r=>sumLine([r.cBase,r.cTop],r.logitC,r.PC,2);
+
+/* ---------- Shelf layout (visual only; each product's math is independent) ---------- */
 function bLayout(st){
-  const rows=SHELVES.map(sh=>{
-    const items=COMP[sh.key].map(c=>({...ITEM_BY_ID[refOf(c,st)],facings:c.f,base:c.f,shelf:sh}));
+  return SHELVES.map(sh=>{
+    let items=COMP[sh.key].map(c=>({...ITEM_BY_ID[c.ref],pk:c.f,base:c.f}));
+    const bumped=[];
     if(sh.key===st.shelf){
-      // Take space from the widest neighbors until each has 1 facing; any facings beyond that extend the shelf.
-      for(let r=st.facings;r>0;r--){let i=0;items.forEach((c,j)=>{if(c.facings>items[i].facings)i=j});if(items[i].facings<=1)break;items[i].facings--;}
-      items.splice(Math.floor(items.length/2),0,{id:"mine",mine:true,brand:myName(st),name:"",art:st.art,bg:st.color,fg:"#ffffff",share:st.brand,facings:st.facings,base:st.facings,shelf:sh});
+      const mine=pkgs(st.facings);
+      let over=items.reduce((a,p)=>a+p.pk,0)+mine-COLS;
+      // First shrink the widest competitors to one cell, then bump the last ones off the shelf.
+      while(over>0){const w=items.reduce((b,p)=>p.pk>b.pk?p:b,items[0]);if(w.pk<=1)break;w.pk--;over--;}
+      while(over>0){bumped.unshift(items.pop());over--;}
+      items.splice(Math.min(1,items.length),0,{id:"mine",mine:true,brand:myName(st),art:st.art,bg:st.color,pk:mine,base:mine,share:st.brand});
     }
-    return {sh,items,total:items.reduce((a,p)=>a+p.facings,0)};
+    return {sh,items,bumped,total:COLS};
   });
-  // Keep every shelf the same length: if your shelf was extended, the other shelves grow too,
-  // and their competitors fill the new space (one facing at a time, to whoever has the fewest).
-  const N=Math.max(CAP,...rows.map(r=>r.total));
-  rows.forEach(r=>{
-    while(r.total<N){let i=0;r.items.forEach((c,j)=>{if(c.facings<r.items[i].facings)i=j});r.items[i].facings++;r.total++;}
-  });
-  const all=rows.flatMap(r=>r.items);
-  all.forEach(p=>{p.t=terms(p.shelf,p.facings,p.share);p.u=p.t.u});
-  const S=all.reduce((a,p)=>a+Math.exp(p.u),0);
-  all.forEach(p=>p.prob=Math.exp(p.u)/S);
-  return {rows,all,S,me:all.find(p=>p.mine)};
 }
-const bFull=p=>p.mine?`${p.brand} (yours)`:full(p);
 
-/* ---------- Plain-language reasons ---------- */
-const BRL={high:"Name brand",low:"Store / new brand"};
-const x3=n=>"×"+n.toFixed(3);
-function shelfReason(key,m){
-  return {top:`Top-shelf products were chosen ${SHELF_RATE.top}% of the time vs the ${AVG.toFixed(2)}% average (1 in 12): ${SHELF_RATE.top} ÷ ${AVG.toFixed(2)} = ${x3(m)}. Shoppers assume the best products sit up high.`,
-    middle:`The middle shelves got the most looks but were chosen slightly less than the end shelves. With top ${SHELF_RATE.top}%, bottom ${SHELF_RATE.bottom}% and an ${AVG.toFixed(2)}% average, the middle works out to ${SHELF_RATE.middle.toFixed(2)}%: ${x3(m)}.`,
-    bottom:`Bottom-shelf products were chosen ${SHELF_RATE.bottom}% of the time vs the ${AVG.toFixed(2)}% average: ${SHELF_RATE.bottom} ÷ ${AVG.toFixed(2)} = ${x3(m)}.`}[key];
-}
-function brandReason(share,base){
-  const R=RATE[share];
-  return share==="high"
-    ?`Big brands were chosen ${R.r4}% of the time with 4 facings and ${R.r12}% with 12. Halfway, at 2 packages (8 facings), that's √(${R.r4} × ${R.r12}) = ${base.toFixed(2)}%.`
-    :`Small brands were chosen only ${R.r4}% of the time with 4 facings and ${R.r12}% with 12. Halfway, at 2 packages (8 facings), that's √(${R.r4} × ${R.r12}) = ${base.toFixed(2)}%. Big brands start about ${(Math.sqrt(RATE.high.r4*RATE.high.r12)/base).toFixed(1)}× ahead.`;
-}
-function faceReason(k,share,m){
-  const R=RATE[share], kk=Math.min(k,FCAP), gain=Math.round((R.r12/R.r4-1)*100);
-  return `${k} package${k>1?"s":""} = ${4*k} of the study's facings. For a ${share==="high"?"big":"small"} brand, going from 4 to 12 facings raised choice ${gain}% (${R.r4}% → ${R.r12}%), so ${kk} package${kk>1?"s":""} gives (${R.r12} ÷ ${R.r4})^(${kk}−2)/2 = ${x3(m)}.`+
-    (k>FCAP?` Packages past ${FCAP} add nothing more, because the study's largest display was 12 facings. They still take space from competitors.`:"");
-}
+/* ---------- Why panel ---------- */
+const ONE_LINER="Placement gets more people to look, but the extra lookers are less likely to buy, so the chance of buying given you noticed goes down.";
 let prevSnap=null;
-function whyHTML(prev,L){
-  const a=prev.st, b=bState, m0=prev.L.me, m1=L.me;
-  const P0=m0.prob, P1=m1.prob, w0=m0.t.w, w1=m1.t.w, O0=prev.L.S-w0, O1=L.S-w1;
+function arrow(a,b,dp){const d=b-a;if(Math.abs(d)<1e-12)return `<span>${a.toFixed(dp)} (no change)</span>`;return `${a.toFixed(dp)} → ${b.toFixed(dp)} <b class="${d>0?"up":"down"}">(${d>0?"+":"−"}${Math.abs(d).toFixed(dp)})</b>`;}
+function arrowP(a,b,dp){const A=(a*100).toFixed(dp),B=(b*100).toFixed(dp),d=+B-+A;if(Math.abs(d)<1e-9)return `<span>${A}% (no change)</span>`;return `${A}% → ${B}% <b class="${d>0?"up":"down"}">(${d>0?"+":"−"}${Math.abs(d).toFixed(dp)} pts)</b>`;}
+function whyHTML(prev,cur){
+  const a=prev.st,b=bState,r0=prev.r,r1=cur;
   const changed=[];
-  if(a.shelf!==b.shelf) changed.push(`Shelf: ${SH(a.shelf).label} → ${SH(b.shelf).label}`);
+  if(a.brand!==b.brand) changed.push(`Market share: ${SHARE_TXT[a.brand]} → ${SHARE_TXT[b.brand]}`);
   if(a.facings!==b.facings) changed.push(`Facings: ${a.facings} → ${b.facings}`);
-  if(a.brand!==b.brand) changed.push(`Branding: ${BRL[a.brand]} → ${BRL[b.brand]}`);
-  if(a.budget!==b.budget) changed.push(`Budget: ${money(a.budget)} → ${money(b.budget)}`);
-  const cosmetic=a.name!==b.name||a.art!==b.art||a.color!==b.color;
-  const pt=d=>`${d>=0?"+":"−"}${Math.abs(d*100).toFixed(1)} pts`;
-  if(!changed.length||(a.shelf===b.shelf&&a.facings===b.facings&&a.brand===b.brand)){
-    const msg=a.budget!==b.budget
-      ?`The budget doesn't change the odds by itself. It only limits how many facings you can buy (now up to ${maxFor(b.shelf)} on the ${SH(b.shelf).label.toLowerCase()}). Your odds stay at <b>${(P1*100).toFixed(1)}%</b>.`
-      :cosmetic?`Name, snack type and package color weren't measured in the study, so your odds stay at <b>${(P1*100).toFixed(1)}%</b>. Only shelf, facings and branding move the number.`
-      :`Nothing that affects the odds changed. They stay at <b>${(P1*100).toFixed(1)}%</b>.`;
-    return `<h3>Why your odds ${a.budget!==b.budget?"didn't change":"stayed the same"}</h3><p class="note">${msg}</p>`;
+  if(a.shelf!==b.shelf) changed.push(`Shelf: ${a.shelf} → ${b.shelf}`);
+  if(!changed.length){
+    const msg=`Name, snack type and package color weren't measured in the study, so nothing changes. Only market share, facings and shelf enter the math.`;
+    return `<h3>Why nothing changed</h3><p class="note">${msg}</p>`;
   }
-  const rows=[
-    ["Branding rate",m0.t.base,m1.t.base,v=>v.toFixed(2)+"%",brandReason(b.brand,m1.t.base)],
-    ["Facings",m0.t.faceMult,m1.t.faceMult,x3,faceReason(b.facings,b.brand,m1.t.faceMult)],
-    ["Shelf",m0.t.shelfMult,m1.t.shelfMult,x3,shelfReason(b.shelf,m1.t.shelfMult)],
-  ].filter(r=>Math.abs(r[2]-r[1])>1e-9);
-  const terms=rows.map(([k,x,y,f,why])=>`<div class="term">${k}: ${f(x)} → ${f(y)} <b class="${y>x?"up":"down"}">${y>x?"▲":"▼"}</b><em>${why}</em></div>`).join("");
-  const prevF=Object.fromEntries(prev.L.all.filter(p=>!p.mine).map(p=>[p.id,p.facings]));
-  const moved=L.all.filter(p=>!p.mine&&p.id in prevF&&prevF[p.id]!==p.facings);
-  const swapIn=L.all.find(p=>!p.mine&&!(p.id in prevF)), swapOut=swapIn&&prev.L.all.find(p=>!p.mine&&!L.all.some(q=>q.id===p.id));
-  const swapTxt=swapIn&&swapOut?`${full(swapOut)} was replaced by ${full(swapIn)}, so the shelf stays at 6 name brands and 6 store brands, like the study. `:"";
-  const lost=moved.filter(p=>p.facings<prevF[p.id]), gained=moved.filter(p=>p.facings>prevF[p.id]);
-  const list=arr=>arr.length>4?`${arr.length} competitors`:arr.map(p=>`${full(p)} (${prevF[p.id]}→${p.facings})`).join(", ");
-  const compTxt=swapTxt+(moved.length?[lost.length?`Lost facings: ${list(lost)}.`:"",gained.length?`Gained facings: ${list(gained)}.`:""].filter(Boolean).join(" "):"No competitor's facings changed.");
-  const own=w1/(w1+O0)-P0, comp=P1-w1/(w1+O0);
-  return `<h3>Why your odds went from ${(P0*100).toFixed(1)}% to ${(P1*100).toFixed(1)}%</h3>
+  const nTerms=[], cTerms=[];
+  if(a.facings!==b.facings){nTerms.push(`Base noticing odds: ln(${oddsTxt(+RATE_TXT.N[a.facings])}) → ln(${oddsTxt(+RATE_TXT.N[b.facings])}): ${arrow(r0.nBase,r1.nBase,3)}`);}
+  if(r0.top!==r1.top){nTerms.push(`Top vs bottom: ${r1.top>0?"+":"−"}½ ln(1.220): ${arrow(r0.nTop,r1.nTop,3)}`);cTerms.push(`Top vs bottom: ${r1.top>0?"+":"−"}½ ln(1.125): ${arrow(r0.cTop,r1.cTop,3)}`);}
+  if(r0.mid!==r1.mid){nTerms.push(`Middle vs outer: ${r1.mid>0?"+":"−"}½ ln(2.250): ${arrow(r0.nMid,r1.nMid,3)}`);cTerms.push(`Middle vs outer: no term in the choice model, so no change`);}
+  if(a.facings!==b.facings||a.brand!==b.brand){cTerms.unshift(`Base choice odds (${b.brand} share, ${b.facings} facings): ${arrow(r0.cBase,r1.cBase,3)}`);}
+  const li=(h,body)=>`<li><span class="wh">${h}</span><span class="wb">${body}</span></li>`;
+  const placementOnly=a.brand===b.brand&&(r1.PN>r0.PN)&&(r1.PCN<r0.PCN);
+  const ratio=r1.PCN/r0.PCN;
+  return `<h3>Why P(C | N) went from ${PCN_(r0.PCN)} to ${PCN_(r1.PCN)}</h3>
     <ol>
-      <li><span class="wh">What you changed</span><span class="wb">${changed.join(" · ")}</span></li>
-      <li><span class="wh">Your weight went from ${w0.toFixed(2)} to ${w1.toFixed(2)} <span class="${w1>=w0?"up":"down"}">(×${(w1/w0).toFixed(2)})</span></span>
-        <span class="wb">Weight = branding rate × facings × shelf. What changed:${terms||" nothing."}</span></li>
-      <li><span class="wh">The 11 competitors' weights now total ${O1.toFixed(2)} (was ${O0.toFixed(2)})</span>
-        <span class="wb">${compTxt} ${Math.abs(O1-O0)>1e-9?(O1<O0?"Less competition makes your share bigger.":"More competition makes your share smaller."):""}</span></li>
-      <li><span class="wh">New odds: ${w1.toFixed(2)} ÷ (${w1.toFixed(2)} + ${O1.toFixed(2)}) = <span class="${P1>=P0?"up":"down"}">${(P1*100).toFixed(1)}%</span></span>
-        <span class="wb">Of the ${pt(P1-P0)} change, <b>${pt(own)}</b> came from your own weight and <b>${pt(comp)}</b> from changes to the competitors.</span></li>
+      ${li("What you changed",changed.join(" · "))}
+      ${li(`Step 1 · Noticing: P(N) ${arrowP(r0.PN,r1.PN,1)}`,(nTerms.length?nTerms.map(t=>`<div class="term">${t}</div>`).join(""):"No noticing term changed.")+`<div class="term">${lineN(r1)}</div>`)}
+      ${li(`Step 2 · Choice: P(C) ${arrowP(r0.PC,r1.PC,2)}`,(cTerms.length?cTerms.map(t=>`<div class="term">${t}</div>`).join(""):"No choice term changed.")+`<div class="term">${lineC(r1)}</div>`)}
+      ${li(`Step 3 · Divide: P(C | N) ${arrowP(r0.PCN,r1.PCN,1)}`,`${PC_(r1.PC)} ÷ ${PN_(r1.PN)} = ${PCN_(r1.PCN)}. That's ×${ratio.toFixed(2)} from before.`+(placementOnly?`<div class="oneliner">${ONE_LINER}</div>`:"")+(a.brand!==b.brand?`<div class="term">Market share is the change that moves P(C | N) the most, about 5×. Shelf and facings only move it a little.</div>`:""))}
     </ol>`;
 }
-function whyStartHTML(L){
-  const m=L.me, t=m.t, O=L.S-t.w, b=bState;
-  return `<h3>Why your odds are ${(m.prob*100).toFixed(1)}%</h3>
+function whyStartHTML(r){
+  const li=(h,body)=>`<li><span class="wh">${h}</span><span class="wb">${body}</span></li>`;
+  return `<h3>Why P(C | N) is ${PCN_(r.PCN)}</h3>
     <ol>
-      <li><span class="wh">Your weight = ${t.base.toFixed(2)} × ${t.faceMult.toFixed(3)} × ${t.shelfMult.toFixed(3)} = ${t.w.toFixed(2)}</span><span class="wb">
-        <div class="term">Branding rate ${t.base.toFixed(2)}%<em>${brandReason(b.brand,t.base)}</em></div>
-        <div class="term">Facings ${x3(t.faceMult)}<em>${faceReason(b.facings,b.brand,t.faceMult)}</em></div>
-        <div class="term">Shelf ${x3(t.shelfMult)}<em>${shelfReason(b.shelf,t.shelfMult)}</em></div></span></li>
-      <li><span class="wh">The 11 competitors' weights total ${O.toFixed(2)}</span><span class="wb">Each competitor gets a weight the same way, from its own branding, facings and shelf.</span></li>
-      <li><span class="wh">Your odds = ${t.w.toFixed(2)} ÷ (${t.w.toFixed(2)} + ${O.toFixed(2)}) = ${(m.prob*100).toFixed(1)}%</span><span class="wb">Change any variable on the left and this panel explains why the number moved.</span></li>
+      ${li(`Step 1 · Add the noticing log-odds → P(N) = ${PN_(r.PN)}`,`<div class="term">${lineN(r)}<em>Base odds for ${bState.facings} facings, then ±½ ln(1.220) for top vs bottom and ±½ ln(2.250) for middle vs outer.</em></div>`)}
+      ${li(`Step 2 · Add the choice log-odds → P(C) = ${PC_(r.PC)}`,`<div class="term">${lineC(r)}<em>Base odds for a ${bState.brand}-share brand at ${bState.facings} facings, then ±½ ln(1.125) for top vs bottom.</em></div>`)}
+      ${li(`Step 3 · Divide → P(C | N) = ${PCN_(r.PCN)}`,`${PC_(r.PC)} ÷ ${PN_(r.PN)} = ${PCN_(r.PCN)}. Change any variable on the left and this panel explains why the numbers moved.`)}
     </ol>`;
 }
 
+/* ---------- Main update ---------- */
+function setDelta(id,a,b,dp){const el=$(id);if(a===null||Math.abs(b-a)<1e-12){el.className="dl";el.textContent=a===null?"":"no change";return;}const d=b-a;el.className="dl "+(d>0?"up":"down");el.textContent=`${d>0?"▲ +":"▼ −"}${(Math.abs(d)*100).toFixed(dp)} pts`;}
 function bUpdate(quiet){
-  const L=bLayout(bState), me=L.me, P=me.prob;
-  if(!quiet||!prevSnap) $("#bWhy").innerHTML=prevSnap?whyHTML(prevSnap,L):whyStartHTML(L);
-  prevSnap={st:{...bState},L};
+  const r=calc(bState.brand,bState.facings,bState.shelf);
+  if(!quiet||!prevSnap) $("#bWhy").innerHTML=prevSnap?whyHTML(prevSnap,r):whyStartHTML(r);
+  // Readout tiles
+  $("#vN").textContent=PN_(r.PN); $("#vC").textContent=PC_(r.PC); $("#vCN").textContent=PCN_(r.PCN);
+  $("#lN").textContent=lineN(r); $("#lC").textContent=lineC(r); $("#lCN").textContent=`${PC_(r.PC)} ÷ ${PN_(r.PN)} = ${PCN_(r.PCN)}`;
+  if(!quiet){const p=prevSnap&&prevSnap.r;setDelta("#dN",p?p.PN:null,r.PN,1);setDelta("#dC",p?p.PC:null,r.PC,2);setDelta("#dCN",p?p.PCN:null,r.PCN,1);}
+  prevSnap={st:{...bState},r};
   // Shelf
-  const unit=$("#bunit"); unit.innerHTML="";
-  const N=Math.max(CAP,...L.rows.map(r=>r.total));
-  const inner=document.createElement("div"); inner.className="unit-inner"; inner.style.minWidth=`${N*34}px`; unit.appendChild(inner);
-  L.rows.forEach(({sh,items,total})=>{
+  const L=bLayout(bState), unit=$("#bunit"); unit.innerHTML="";
+  const inner=document.createElement("div"); inner.className="unit-inner"; inner.style.minWidth=`${COLS*70}px`; unit.appendChild(inner);
+  L.forEach(({sh,items,total})=>{
     const row=document.createElement("div"); row.className="shelf-row";
     const here=sh.key===bState.shelf;
     row.innerHTML=`<div class="shelf-head"><span class="shelf-label">${sh.label}</span>${here?"":`<button class="move" type="button" data-move="${sh.key}">Move here</button>`}</div>`;
     const shelf=document.createElement("div"); shelf.className="shelf";
     const rail=document.createElement("div"); rail.className="rail";
-    shelf.style.gridTemplateColumns=rail.style.gridTemplateColumns=`repeat(${total},minmax(0,1fr))`;
+    
     items.forEach(p=>{
-      const d=document.createElement("div"); d.className="product"; d.style.gridColumn=`span ${p.facings}`;
+      const d=document.createElement("div"); d.className="product"; d.style.gridColumn=`span ${p.pk}`;
       const pk=p.mine?`<div class="pkg mine" style="background:${p.bg};color:#fff"><span class="art" aria-hidden="true">${p.art}</span><span class="bn">${esc(p.brand)}</span></div>`:pkgHTML(p);
-      d.innerHTML=`<div class="facings">${Array.from({length:p.facings},()=>pk).join("")}</div>`;
-      d.setAttribute("aria-label",`${p.mine?esc(myName(bState))+", your product":full(p)}, ${p.facings} facing${p.facings>1?"s":""}`);
+      d.innerHTML=`<div class="facings">${Array.from({length:p.pk},()=>pk).join("")}</div>`;
+      d.setAttribute("aria-label",`${p.mine?esc(myName(bState))+", your product":full(p)}, ${p.pk*4} facings`);
       shelf.appendChild(d);
-      const t=document.createElement("div"); t.className="tag"; t.style.gridColumn=`span ${p.facings}`; t.setAttribute("aria-hidden","true");
+      const t=document.createElement("div"); t.className="tag"; t.style.gridColumn=`span ${p.pk}`; t.setAttribute("aria-hidden","true");
       t.innerHTML=p.mine?`<span class="you">YOU</span><span class="tn">${esc(p.brand)}</span>`
-        :`<span class="tn">${full(p)}</span>${p.facings<p.base?`<span class="cut">−${p.base-p.facings} facing</span>`:p.facings>p.base?`<span class="gain">+${p.facings-p.base} facing${p.facings-p.base>1?"s":""}</span>`:`<span class="tp">$${p.price.toFixed(2)}</span>`}`;
+        :`<span class="tn">${full(p)}</span>${p.pk<p.base?`<span class="cut">−${(p.base-p.pk)*4} facings</span>`:`<span class="tp">$${p.price.toFixed(2)}</span>`}`;
       rail.appendChild(t);
     });
     row.appendChild(shelf); row.appendChild(rail); inner.appendChild(row);
   });
-  unit.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>{setShelf(b.dataset.move);syncForm();bUpdate()}));
-  // Trade-off note
-  const cuts=L.rows.find(r=>r.sh.key===bState.shelf).items.filter(p=>!p.mine&&p.facings<p.base);
-  const ext=L.rows.find(r=>r.sh.key===bState.shelf).total-CAP;
-  $("#bTrade").textContent=`Each shelf normally holds ${CAP} facings, so your ${me.facings} facing${me.facings>1?"s":""} took space from `+cuts.map(p=>`${full(p)} (${p.base}→${p.facings})`).join(", ")+"."+
-    (ext>0?` Every competitor on your shelf is down to 1 facing, so all three shelves were extended by ${ext} facing${ext>1?"s":""} each (${CAP} → ${CAP+ext}). Competitors on the other shelves filled their new space.`:"");
-  // Readout
-  $("#rLabel").textContent=`Chance a shopper picks ${myName(bState)}`;
-  $("#rNum").textContent=(P*100).toFixed(1)+"%";
-  const dl=$("#rDelta");
-  if(quiet){}
-  else if(lastP!==null&&Math.abs(P-lastP)>1e-9){const d=(P-lastP)*100;dl.className="delta "+(d>0?"up":"down");dl.textContent=`${d>0?"▲ +":"▼ −"}${Math.abs(d).toFixed(1)} pts from your last change`}
-  else if(lastP!==null){dl.className="delta";dl.textContent="No change from your last setting"}
-  lastP=P;
-  const ranked=L.all.slice().sort((a,b)=>b.prob-a.prob), rank=ranked.indexOf(me)+1;
-  const vsEven=(P*12-1)*100;
-  $("#rRank").textContent=`Rank #${rank} of 12 · ${vsEven>=0?"+":"−"}${Math.abs(vsEven).toFixed(0)}% vs an even split`;
-  const spent=me.facings*FEE[bState.shelf], left=bState.budget-spent;
-  $("#bmFill").style.width=Math.min(100,spent/bState.budget*100).toFixed(1)+"%";
-  $("#bSpend").textContent=`Spent ${money(spent)} of ${money(bState.budget)} · ${money(left)} left · ${(P*100/(spent/1000)).toFixed(1)} pts per $1,000`;
-  $("#rContrib").innerHTML=[["Branding",me.t.base.toFixed(2)+"%"],["Facings","×"+me.t.faceMult.toFixed(2)],["Shelf","×"+me.t.shelfMult.toFixed(2)]].map(([k,v])=>`<span>${k} ${v}</span>`).join("");
-  // Chart
-  const max=Math.max(.13,ranked[0].prob*1.08);
-  $("#bChart").innerHTML=ranked.map(q=>`<div class="bar-row${q.mine?" me":""}"><span class="nm" title="${esc(bFull(q))}">${esc(bFull(q))}</span>
-    <span class="track"><span class="fill" style="width:${(q.prob/max*100).toFixed(1)}%"></span><span class="baseline" style="left:${(1/12/max*100).toFixed(1)}%"></span></span>
-    <span class="pc">${(q.prob*100).toFixed(1)}%</span></div>`).join("")+
-    `<div class="axis"><span></span><span class="ticks"><span>0%</span><span>${(max*50).toFixed(1)}%</span><span>${(max*100).toFixed(1)}%</span></span><span></span></div>`;
-  $("#bTotal").textContent=`Raw weights total ${L.S.toFixed(2)}. Each is multiplied by 100 ÷ ${L.S.toFixed(2)} = ×${(100/L.S).toFixed(3)}, so the chances add up to exactly 100%. The shelf always has 6 name brands and 6 store brands, as in the study.`;
-  // Live math
-  const t=me.t, R=RATE[bState.brand], kk=Math.min(me.facings,FCAP);
-  $("#bMath").innerHTML=`<h3>How your odds are calculated</h3>
-    <p class="note">Every number below is a choice rate the article reports. Each product gets a weight, roughly its expected choice rate in the study (%). Your chance is your weight divided by the total of all 12 weights. These numbers update with every change.</p>
-    <div class="step"><span class="sn">Step 1</span><h4>Your snack's weight</h4></div>
-    <span class="reason"><b>Branding:</b> ${brandReason(bState.brand,t.base)}</span>
-    <span class="reason"><b>Facings:</b> ${faceReason(me.facings,bState.brand,t.faceMult)}</span>
-    <span class="reason"><b>Shelf:</b> ${shelfReason(bState.shelf,t.shelfMult)}</span>
-    <div class="eq">Branding rate = √(${R.r4} × ${R.r12}) = <b>${t.base.toFixed(2)}%</b><br>
-      Facings      = (${R.r12} ÷ ${R.r4})^((${kk}${me.facings>FCAP?` (capped from ${me.facings})`:""} − 2) ÷ 2) = <b>${x3(t.faceMult)}</b><br>
-      Shelf        = ${SHELF_RATE[bState.shelf].toFixed(2)} ÷ ${AVG.toFixed(2)} = <b>${x3(t.shelfMult)}</b><br>
-      Weight       = ${t.base.toFixed(2)} × ${t.faceMult.toFixed(3)} × ${t.shelfMult.toFixed(3)} = <b>${t.w.toFixed(2)}</b></div>
-    <div class="step"><span class="sn">Step 2</span><h4>Compare it with the 11 competitors</h4></div>
-    <div class="eq">Sum of all 12 weights = ${L.S.toFixed(2)}<br>
-      Scale = 100 ÷ ${L.S.toFixed(2)} = ×${(100/L.S).toFixed(3)}<br>
-      P(${esc(myName(bState))}) = ${t.w.toFixed(2)} × ${(100/L.S).toFixed(3)} = ${t.w.toFixed(2)} ÷ ${L.S.toFixed(2)} = <b>${(P*100).toFixed(1)}%</b></div>
-    <p class="note">The raw weights total ${L.S.toFixed(2)}, not exactly 100. Each weight is a choice rate for a typical study shelf, and this shelf's mix of facings and positions isn't exactly typical. Multiplying every weight by the same scale makes the 12 chances add up to exactly 100%. ${L.S>100?"A total above 100 means this shelf is a little more competitive than average, so every chance is scaled down slightly.":"A total below 100 means this shelf is a little less competitive than average, so every chance is scaled up slightly."}</p>
-    <p class="note">Where the numbers come from (Chandon et al. 2009). Branding and facings: p. 11, small brands 1.9% → 3.0% and big brands 13.4% → 14.7% going from 4 to 12 facings. Shelf: p. 10, top shelf 8.8% vs bottom shelf 7.9%. The middle shelves are described as slightly lower than the end shelves, so their ${SHELF_RATE.middle.toFixed(2)}% is worked out from the 1-in-12 average. Multiplying these effects follows the paper's choice model (a multinomial logit). The study only tested up to 12 facings (3 packages), so the facings effect stops there.</p>`;
+  unit.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>{bState.shelf=+b.dataset.move;syncForm();bUpdate()}));
+  const cur=L[bState.shelf-1], cuts=cur.items.filter(p=>!p.mine&&p.pk<p.base);
+  const parts=[...cuts.map(p=>`${full(p)} shrank ${p.base*4}→${p.pk*4} facings`),...cur.bumped.map(p=>`${full(p)} was bumped off the shelf`)];
+  $("#bTrade").textContent=`The shelf is a 4 × 4 grid: 4 shelves, 4 columns, and each cell holds one package (4 facings). Your ${bState.facings} facings fill ${pkgs(bState.facings)} of the 4 cells on shelf ${bState.shelf}`+(parts.length?`, so ${parts.join(", ")}.`:".")+" Competitors are shown for context. In this model each product's probabilities are worked out on their own, so they don't change yours.";
 }
 function syncForm(){
   if($("#bName").value!==bState.name) $("#bName").value=bState.name;
   if($("#bArt").value!==bState.art) $("#bArt").value=bState.art;
   document.querySelectorAll('[name="bColor"]').forEach(i=>i.checked=i.value===bState.color);
   document.querySelectorAll('[name="bBrand"]').forEach(i=>i.checked=i.value===bState.brand);
-  document.querySelectorAll('[name="bShelf"]').forEach(i=>i.checked=i.value===bState.shelf);
-  const mx=maxFor(bState.shelf), r=$("#bFace");
-  r.max=mx; r.value=bState.facings;
-  $("#fOut").textContent=bState.facings;
-  $("#fMinus").disabled=bState.facings<=1; $("#fPlus").disabled=bState.facings>=mx;
-  $("#bBudget").value=String(bState.budget);
-  const fit=fitFor(bState.shelf);
-  $("#fHint").textContent=`Up to ${mx} on the ${SH(bState.shelf).label.toLowerCase()} with your budget (${money(FEE[bState.shelf])} each). Up to ${fit} fit by taking space from neighbors. Past ${fit}, the shelf gets longer. Each package = 4 facings in the study.`;
-  $("#fWarn").hidden=bState.facings<=3;
+  document.querySelectorAll('[name="bShelf"]').forEach(i=>i.checked=+i.value===bState.shelf);
+  document.querySelectorAll('[name="bFace"]').forEach(i=>i.checked=+i.value===bState.facings);
 }
-$("#fMinus").addEventListener("click",()=>{if(bState.facings>1){bState.facings--;syncForm();bUpdate()}});
-$("#fPlus").addEventListener("click",()=>{if(bState.facings<maxFor(bState.shelf)){bState.facings++;syncForm();bUpdate()}});
 $("#bform").addEventListener("submit",e=>e.preventDefault());
 $("#bform").addEventListener("input",e=>{
   const el=e.target;
@@ -591,15 +496,10 @@ $("#bform").addEventListener("input",e=>{
   else if(el.id==="bArt") bState.art=el.value;
   else if(el.name==="bColor") bState.color=el.value;
   else if(el.name==="bBrand") bState.brand=el.value;
-  else if(el.id==="bFace") bState.facings=+el.value;
-  else if(el.id==="bBudget"){bState.budget=+el.value;bState.facings=Math.min(bState.facings,maxFor(bState.shelf));}
-  else if(el.name==="bShelf") setShelf(el.value);
-  syncForm();
-  bUpdate();
+  else if(el.name==="bFace") bState.facings=+el.value;
+  else if(el.name==="bShelf") bState.shelf=+el.value;
+  syncForm(); bUpdate();
 });
-syncForm();
-bUpdate();
+syncForm(); bUpdate();
 </script>
-
-</body>
-</html>
+</body></html>
